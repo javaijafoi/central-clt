@@ -54,7 +54,7 @@
       run: (v) => C.decimoTerceiro(v)
     },
     rescisao: {
-      fields: [F.sel('tipo', 'Tipo de desligamento', [['sem_justa', 'Demissão sem justa causa'], ['pedido', 'Pedido de demissão'], ['acordo', 'Acordo empresa-empregado (art. 484-A)'], ['justa', 'Demissão por justa causa'], ['experiencia', 'Fim do contrato de experiência']], 'sem_justa'), F.date('admissao', 'Data de admissão', '2022-03-10'), F.date('demissao', 'Último dia trabalhado / data da rescisão', hoje), F.num('salario', 'Salário bruto (R$)', 3500), F.num('mediaVar', 'Média de variáveis (R$)', 0), F.sel('aviso', 'Aviso prévio', [['indenizado', 'Indenizado (não trabalhei o aviso)'], ['trabalhado', 'Trabalhado (cumpri o aviso)']], 'indenizado'), F.num('feriasVencidas', 'Períodos de férias vencidas não gozadas', 0, { step: 1, min: 0, max: 3 }), F.num('saldoFGTS', 'Saldo do FGTS (R$, opcional: veja no app FGTS)', '', { hint: 'Em branco, o cálculo estima.' }), dep],
+      fields: [F.sel('tipo', 'Tipo de desligamento', [['sem_justa', 'Demissão sem justa causa'], ['pedido', 'Pedido de demissão'], ['acordo', 'Acordo empresa-empregado (art. 484-A)'], ['justa', 'Demissão por justa causa'], ['experiencia', 'Fim do contrato de experiência']], 'sem_justa'), F.date('admissao', 'Data de admissão', '2022-03-10'), F.date('demissao', 'Último dia trabalhado / data da rescisão', hoje), F.num('salario', 'Salário bruto (R$)', 3500), F.num('mediaVar', 'Média de variáveis (R$)', 0), F.sel('aviso', 'Aviso prévio', [['indenizado', 'Indenizado (não trabalhado)'], ['trabalhado', 'Trabalhado (cumprido)']], 'indenizado'), F.num('feriasVencidas', 'Períodos de férias vencidas não gozadas', 0, { step: 1, min: 0, max: 3 }), F.num('saldoFGTS', 'Saldo do FGTS (R$, opcional: veja no app FGTS)', '', { hint: 'Em branco, o cálculo estima.' }), dep],
       run: (v) => C.rescisao(v)
     },
     cltpj: {
@@ -93,9 +93,9 @@
       let r;
       try { r = spec.run(read()); } catch (e) { out.innerHTML = `<div class="card bad">Confira os campos: ${esc(e.message)}</div>`; return; }
       const val = (x) => (x.fmt === 'dias' ? `${x.v} dias` : money(x.v));
-      out.innerHTML = `<div class="card res">${r.resumo.map((x) => `<div class="hl ${x.destaque ? 'big' : ''}"><span>${esc(x.t)}</span><b>${val(x)}</b>${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</div>`).join('')}</div>
+      out.innerHTML = `<div class="s1"><div class="card res">${r.resumo.map((x) => `<div class="hl ${x.destaque ? 'big' : ''}"><span>${esc(x.t)}</span><b>${val(x)}</b>${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</div>`).join('')}</div>
+      ${r.avisos.length ? `<div class="card aviso"><b>Atenção</b><ul>${r.avisos.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</div>
       <details class="card" open><summary>Passo a passo da conta</summary><table class="steps">${r.passos.map((p) => `<tr><td>${esc(p.t)}${p.nota ? `<small>${esc(p.nota)}</small>` : ''}</td><td class="n ${p.v < 0 ? 'neg' : ''}">${p.v === null || p.v === undefined ? '' : money(p.v)}</td></tr>`).join('')}</table></details>
-      ${r.avisos.length ? `<div class="card aviso"><b>Atenção</b><ul>${r.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
       <p class="small estim">Estimativa informativa, não substitui o cálculo da folha nem orientação jurídica ou contábil. Tabelas de ${C.T.ano}.</p>`;
     };
     box.addEventListener('input', go); box.addEventListener('change', go); go();
