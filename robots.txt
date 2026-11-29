@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://clt.javaijafoi.dev/sitemap.xml

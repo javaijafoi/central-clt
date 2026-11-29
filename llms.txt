@@ -1,0 +1,18 @@
+# Central CLT
+
+> Calculadoras trabalhistas brasileiras gratuitas que rodam no navegador: salário líquido, férias, 13º, rescisão, horas extras, CLT x PJ e regras de férias, com tabelas de 2026 e o passo a passo de cada conta. Feito por Peter (@javaijafoi), São Paulo, Brasil.
+
+Não grava nem envia nada. Os resultados são estimativas e não substituem o cálculo da folha de pagamento.
+
+## Calculadoras
+- [Central CLT](https://clt.javaijafoi.dev/): salário líquido (INSS e IRRF 2026, com a isenção até R$ 5.000 da Lei 15.270/2025), férias com abono, 13º em duas parcelas, rescisão por tipo de desligamento (sem justa causa, pedido, acordo, justa causa, experiência), horas extras com DSR, comparador CLT x PJ (MEI e Simples Nacional) e simulador de aposentadoria com Tesouro Renda+.
+- Regras de férias: período aquisitivo e concessivo, divisão em até 3 períodos (um de 14 dias e os outros de 5), abono de 1/3, início proibido nos 2 dias antes de feriado ou descanso semanal.
+- Guias: CIPA (NR-5, estabilidade do eleito) e INSS (alíquotas progressivas, aposentadoria por idade, benefícios).
+
+## Base
+- INSS: Portaria Interministerial MPS/MF nº 13/2026 (teto R$ 8.475,55; faixas de 7,5%, 9%, 12% e 14%).
+- IRRF: tabela progressiva mensal, desconto simplificado de R$ 607,20 e redução da Lei 15.270/2025.
+
+## Links
+- [Código](https://github.com/javaijafoi/central-clt): HTML, JavaScript puro, sem build.
+- [Portfólio do autor](https://javaijafoi.dev): outros projetos.

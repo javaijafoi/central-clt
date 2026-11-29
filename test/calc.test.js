@@ -1,0 +1,67 @@
+const assert = require('assert');
+const C = require('../calc.js');
+let ok = 0;
+const eq = (a, b, m) => { assert.strictEqual(Math.round(a * 100) / 100, b, m + ` (obtido ${a})`); ok++; };
+const t = (c, m) => { assert.ok(c, m); ok++; };
+
+// INSS 2026: faixas 7,5/9/12/14, teto 8.475,55
+eq(C.inss(1621), 121.58, 'INSS 1 salário mínimo');
+eq(C.inss(3000), 248.6, 'INSS 3000');
+eq(C.inss(8475.55), 988.09, 'INSS no teto');
+eq(C.inss(20000), 988.09, 'INSS acima do teto');
+// IRRF: exemplo oficial do portal Senior (Lei 15.270): bruto 5900, INSS 635,60 -> 345,92
+const e = C.irrf(5900, { inss: 635.60 });
+eq(e.impostoTabela, 538.98, 'imposto tabela'); eq(e.reducao, 193.06, 'redução'); eq(e.valor, 345.92, 'IRRF final');
+eq(C.irrf(5000, { inss: C.inss(5000) }).valor, 0, 'até 5000 isento');
+eq(C.irrf(2428.80, { inss: 0 }).valor, 0, 'faixa isenta');
+eq(C.irrf(7350, { inss: C.inss(7350) }).reducao, 0, 'redução some em 7350');
+t(C.irrf(8000, { inss: C.inss(8000) }).valor > 900, 'acima de 7350 sem redução');
+t(C.irrf(3000, { inss: 0, dependentes: 0 }).usaSimplificado, 'simplificado quando melhor');
+// 13º e salário
+eq(C.salarioLiquido({ salario: 3000 }).liquido, 2751.4, 'líquido 3000');
+eq(C.decimoTerceiro({ salario: 3000 }).resumo[0].v, 1500, '1ª parcela');
+eq(C.decimoTerceiro({ salario: 3000, avos: 6 }).liquido, 1387.5, '13º 6/12 líquido');
+// férias
+eq(C.diasDeFerias(5), 30, 'faltas 5'); eq(C.diasDeFerias(6), 24, 'faltas 6'); eq(C.diasDeFerias(15), 18, 'faltas 15'); eq(C.diasDeFerias(24), 12, 'faltas 24'); eq(C.diasDeFerias(33), 0, 'faltas 33');
+const f = C.ferias({ salario: 3000, abono: true });
+eq(f.maxAbono, 10, 'abono 10 dias');
+t(f.liquido > 3000 + 1000 - 400, 'férias com abono');
+const f2 = C.ferias({ salario: 3000, abono: false });
+eq(f2.passos.find((p) => p.t.startsWith('1/3')).v, 1000, '1/3 de férias');
+// períodos
+const p = C.periodosFerias('2024-03-10', '2026-11-29');
+eq(p.length, 3, 'três períodos'); t(p[0].vencido && !p[1].vencido && p[1].completo && !p[2].completo, 'status dos períodos');
+eq(p[1].concFim === '2027-03-09' ? 1 : 0, 1, 'fim do concessivo');
+// início de férias
+t(!C.validaInicioFerias('2026-12-18').ok, 'sexta antes de domingo'); // 20/12 é domingo
+t(C.validaInicioFerias('2026-12-14').ok, 'segunda ok');
+t(!C.validaInicioFerias('2026-12-23').ok, 'véspera de Natal 2 dias antes');
+t(C.iso(C.pascoa(2026)) === '2026-04-05', 'páscoa 2026');
+t(C.feriadosNacionais(2026).some(([d, n]) => d === '2026-04-03' && /Sexta/.test(n)), 'sexta santa 2026');
+t(C.validaFracionamento([14, 5, 11]).ok && !C.validaFracionamento([10, 10, 10]).ok && !C.validaFracionamento([20, 4, 6]).ok && !C.validaFracionamento([10, 5, 5, 10]).ok, 'fracionamento');
+// datas
+eq(C.anosCompletos(C.D('2022-03-10'), C.D('2026-11-27')), 4, 'anos completos');
+eq(C.avos13(C.D('2022-03-10'), C.D('2026-11-27')), 11, 'avos 13 (nov com 27 dias conta, dez não)');
+eq(C.avos13(C.D('2026-10-20'), C.D('2026-12-31')), 2, 'admissão em 20/10: out tem 12 dias e não conta');
+// rescisão
+const r = C.rescisao({ admissao: '2022-03-10', demissao: '2026-11-27', salario: 3000, tipo: 'sem_justa', aviso: 'indenizado' });
+eq(r.avisoDias, 42, 'aviso 30+3×4'); eq(r.avos13, 12, 'avos 13º com projeção do aviso');
+const rj = C.rescisao({ admissao: '2022-03-10', demissao: '2026-11-27', salario: 3000, tipo: 'justa' });
+t(!rj.passos.some((x) => /13º proporcional/.test(x.t)) && rj.resumo.length === 2 - 1 + 1, 'justa causa sem 13º');
+const ra = C.rescisao({ admissao: '2022-03-10', demissao: '2026-11-27', salario: 3000, tipo: 'acordo', aviso: 'indenizado', saldoFGTS: 10000 });
+t(ra.passos.some((x) => /20%/.test(x.t)), 'acordo: multa 20%');
+const rp = C.rescisao({ admissao: '2022-03-10', demissao: '2026-11-27', salario: 3000, tipo: 'pedido', aviso: 'trabalhado' });
+t(!rp.passos.some((x) => /Multa/.test(x.t)), 'pedido: sem multa');
+// CLT x PJ
+const x = C.cltXpj({ salario: 6000, beneficios: 0, faturamento: 9000 });
+t(x.equal > 6000, 'PJ precisa faturar mais que o bruto CLT');
+t(C.pjMEI(10000, {}) === null && C.pjMEI(5000, {}).das === 86.05, 'MEI limites e DAS');
+eq(C.pjSimples(10000, { anexo: 'III' }).aliquotaEfetiva * 100, 6, 'Anexo III RBT12 120k: 6%');
+// horas extras
+const h = C.horasExtras({ salario: 2200, jornada: 220, he50: 10, diasUteis: 25, domingosFeriados: 5 });
+eq(h.passos[1].v, 150, 'HE 50%: 10 h × 15');
+eq(h.passos[4].v, 30, 'DSR: 150/25×5');
+// aposentadoria
+const a = C.aposentadoria({ aporte: 500, anos: 30, taxaReal: 0 });
+eq(a.renda, 750, '0% real: 180000/240');
+console.log(`OK: ${ok} verificações passaram`);

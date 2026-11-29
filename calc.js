@@ -1,0 +1,467 @@
+/* Central CLT: motor de cálculo. Sem dependências. Valores de 2026. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CLT = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------- Tabelas vigentes (2026) ---------- */
+  const T = {
+    ano: 2026,
+    salarioMinimo: 1621.00,
+    // Portaria Interministerial MPS/MF nº 13/2026
+    inssFaixas: [[1621.00, 0.075], [2902.84, 0.09], [4354.27, 0.12], [8475.55, 0.14]],
+    inssTeto: 8475.55,
+    // Tabela progressiva mensal do IRRF (vigente desde mai/2025) + Lei 15.270/2025
+    irrfFaixas: [
+      [2428.80, 0, 0],
+      [2826.65, 0.075, 182.16],
+      [3751.05, 0.15, 394.16],
+      [4664.68, 0.225, 675.49],
+      [Infinity, 0.275, 908.73]
+    ],
+    irrfDependente: 189.59,
+    irrfSimplificado: 607.20,
+    reducaoIsentoAte: 5000.00,
+    reducaoFim: 7350.00,
+    reducaoA: 978.62,
+    reducaoB: 0.133145,
+    fgts: 0.08,
+    anexoIII: [[180000, .06, 0], [360000, .112, 9360], [720000, .135, 17640], [1800000, .16, 35640], [3600000, .21, 125640], [4800000, .33, 648000]],
+    anexoV: [[180000, .155, 0], [360000, .18, 4500], [720000, .195, 9900], [1800000, .205, 17100], [3600000, .23, 62100], [4800000, .305, 540000]],
+    meiAnual: 81000
+  };
+
+  const r2 = (x) => { const s = x < 0 ? -1 : 1; return s * Math.round(Math.abs(x) * 100 + 1e-6) / 100; };
+  const n = (x) => (Number.isFinite(+x) ? +x : 0);
+
+  /* ---------- Datas (sempre UTC, formato AAAA-MM-DD) ---------- */
+  const D = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const addDays = (d, k) => new Date(d.getTime() + k * 86400000);
+  const dim = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); // m 0-11
+  function addMonths(d, k) { // preserva o dia; se não existir, vai para o último dia do mês
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() + k, dd = d.getUTCDate();
+    const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12;
+    return new Date(Date.UTC(yy, mm, Math.min(dd, dim(yy, mm))));
+  }
+  function addYears(d, k) { return addMonths(d, 12 * k); }
+  function anosCompletos(ini, fim) {
+    let a = fim.getUTCFullYear() - ini.getUTCFullYear();
+    if (addYears(ini, a) > fim) a--;
+    return Math.max(0, a);
+  }
+  // meses "cheios" entre duas datas (inclusive), com fração >= 15 dias contando como mês
+  function mesesComFracao(ini, fim) {
+    let m = 0, cur = ini;
+    while (addMonths(ini, m + 1) <= addDays(fim, 1)) m++;
+    cur = addMonths(ini, m);
+    const resto = Math.round((addDays(fim, 1) - cur) / 86400000);
+    if (resto >= 15) m++;
+    return m;
+  }
+  // avos de 13º no ano: mês conta se trabalhou >= 15 dias nele
+  function avos13(admissao, fim) {
+    const ano = fim.getUTCFullYear();
+    const ini = admissao > new Date(Date.UTC(ano, 0, 1)) ? admissao : new Date(Date.UTC(ano, 0, 1));
+    if (ini > fim) return 0;
+    let c = 0;
+    for (let m = 0; m < 12; m++) {
+      const a = new Date(Date.UTC(ano, m, 1)), b = new Date(Date.UTC(ano, m, dim(ano, m)));
+      const i = ini > a ? ini : a, f = fim < b ? fim : b;
+      if (f < i) continue;
+      const dias = Math.round((f - i) / 86400000) + 1;
+      if (dias >= 15) c++;
+    }
+    return c;
+  }
+
+  /* ---------- INSS e IRRF ---------- */
+  function inss(base) {
+    base = Math.min(Math.max(0, n(base)), T.inssTeto);
+    let prev = 0, tot = 0;
+    for (const [lim, al] of T.inssFaixas) {
+      if (base > prev) tot += (Math.min(base, lim) - prev) * al;
+      prev = lim;
+    }
+    return r2(tot);
+  }
+  function inssDetalhe(base) {
+    const b = Math.min(Math.max(0, n(base)), T.inssTeto);
+    let prev = 0; const out = [];
+    for (const [lim, al] of T.inssFaixas) {
+      if (b > prev) { const parte = Math.min(b, lim) - prev; out.push({ de: prev, ate: Math.min(b, lim), al, parte: r2(parte), valor: r2(parte * al) }); }
+      prev = lim;
+    }
+    return out;
+  }
+  function impostoTabela(base) {
+    for (const [lim, al, ded] of T.irrfFaixas) {
+      if (base <= lim) return { imposto: Math.max(0, r2(base * al - ded)), al, ded };
+    }
+  }
+  /* rend = rendimento tributável bruto; deduz INSS, dependentes, pensão ou o desconto simplificado (o que for melhor) */
+  function irrf(rend, { inss: ps = 0, dependentes = 0, pensao = 0 } = {}) {
+    rend = Math.max(0, n(rend));
+    const legais = n(ps) + n(dependentes) * T.irrfDependente + n(pensao);
+    const usaSimplificado = T.irrfSimplificado > legais;
+    const ded = usaSimplificado ? T.irrfSimplificado : legais;
+    const base = Math.max(0, r2(rend - ded));
+    const t = impostoTabela(base);
+    let reducao = 0;
+    if (rend <= T.reducaoIsentoAte) reducao = t.imposto;
+    else if (rend < T.reducaoFim) reducao = Math.min(t.imposto, Math.max(0, r2(T.reducaoA - T.reducaoB * rend)));
+    const final = Math.max(0, r2(t.imposto - reducao));
+    return { rend, deducao: r2(ded), usaSimplificado, base, aliquota: t.al, parcela: t.ded, impostoTabela: t.imposto, reducao: r2(reducao), valor: final };
+  }
+
+  /* ---------- Helpers de saída ---------- */
+  const L = (t, v, nota) => ({ t, v, nota });
+
+  function passosINSS(base) {
+    const d = inssDetalhe(base), tot = inss(base);
+    const p = d.map((x) => L(`INSS faixa ${(x.al * 100).toFixed(1).replace('.', ',')}%`, x.valor, `${money(x.parte)} × ${(x.al * 100).toFixed(1).replace('.', ',')}%`));
+    if (n(base) > T.inssTeto) p.unshift(L('Base limitada ao teto do INSS', T.inssTeto, `salário ${money(base)} passa do teto`));
+    return { passos: p, total: tot };
+  }
+  function passosIRRF(r) {
+    const p = [];
+    p.push(L(r.usaSimplificado ? 'Dedução: desconto simplificado' : 'Dedução: INSS + dependentes', r.deducao, r.usaSimplificado ? 'mais vantajoso que as deduções legais' : 'maior que o simplificado'));
+    p.push(L('Base do IRRF', r.base, `${money(r.rend)} − ${money(r.deducao)}`));
+    p.push(L('Imposto pela tabela', r.impostoTabela, r.aliquota ? `${money(r.base)} × ${(r.aliquota * 100).toFixed(1).replace('.', ',')}% − ${money(r.parcela)}` : 'faixa isenta'));
+    if (r.reducao > 0) p.push(L('Redução da Lei 15.270/2025', -r.reducao, r.rend <= T.reducaoIsentoAte ? 'renda até R$ 5.000: zera o imposto' : `${money(T.reducaoA)} − 0,133145 × ${money(r.rend)}`));
+    p.push(L('IRRF a pagar', r.valor));
+    return p;
+  }
+  function money(x) { return 'R$ ' + ((Math.round(x * 100) / 100) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  /* ---------- Salário líquido ---------- */
+  function salarioLiquido({ salario, dependentes = 0, vt = false, vtDescontoReal = 0, pensao = 0, outros = 0, mediaVar = 0 }) {
+    const bruto = n(salario) + n(mediaVar);
+    const i = passosINSS(bruto);
+    const ir = irrf(bruto, { inss: i.total, dependentes, pensao });
+    const vtd = vt ? Math.min(r2(n(salario) * 0.06), n(vtDescontoReal) > 0 ? n(vtDescontoReal) : Infinity) : 0;
+    const liq = r2(bruto - i.total - ir.valor - vtd - n(pensao) - n(outros));
+    const passos = [L('Salário bruto', bruto), ...i.passos, L('INSS total', -i.total), ...passosIRRF(ir)];
+    if (vt) passos.push(L('Vale-transporte (até 6% do salário)', -vtd));
+    if (n(pensao)) passos.push(L('Pensão alimentícia', -n(pensao)));
+    if (n(outros)) passos.push(L('Outros descontos', -n(outros)));
+    passos.push(L('Salário líquido', liq));
+    return {
+      resumo: [{ t: 'Salário líquido', v: liq, destaque: true }, { t: 'INSS', v: i.total }, { t: 'IRRF', v: ir.valor }, { t: 'FGTS depositado pela empresa (8%)', v: r2(bruto * T.fgts), nota: 'não sai do seu bolso' }],
+      passos, avisos: [], liquido: liq, inss: i.total, irrf: ir.valor, bruto
+    };
+  }
+
+  /* ---------- 13º salário ---------- */
+  function decimoTerceiro({ salario, mediaVar = 0, avos = 12, dependentes = 0, pensao = 0 }) {
+    avos = Math.min(12, Math.max(0, Math.round(n(avos))));
+    const base = n(salario) + n(mediaVar);
+    const total = r2(base * avos / 12);
+    const primeira = r2(total / 2);
+    const i = passosINSS(total);
+    const ir = irrf(total, { inss: i.total, dependentes, pensao });
+    const segunda = r2(total - primeira - i.total - ir.valor - n(pensao));
+    return {
+      resumo: [{ t: '1ª parcela (até 30/11, sem descontos)', v: primeira }, { t: '2ª parcela (até 20/12, líquida)', v: segunda }, { t: 'Total líquido do 13º', v: r2(primeira + segunda), destaque: true }],
+      passos: [L('Remuneração base', base), L('13º bruto', total, `${money(base)} × ${avos}/12`), L('1ª parcela (50%)', primeira, 'paga sem INSS nem IRRF'), ...i.passos, L('INSS total', -i.total), ...passosIRRF(ir), L('2ª parcela líquida', segunda, `${money(total)} − ${money(primeira)} − INSS − IRRF`)],
+      avisos: ['O IRRF do 13º é calculado separado do salário do mês, e o INSS também (com seu próprio teto).', 'Quem ganha até R$ 5.000 não paga IRRF no 13º, pela redução da Lei 15.270/2025 (aplicada aqui por analogia à regra mensal: confirme com o seu RH).'],
+      liquido: r2(primeira + segunda), total
+    };
+  }
+
+  /* ---------- Férias ---------- */
+  function diasDeFerias(faltas) {
+    faltas = Math.max(0, Math.floor(n(faltas)));
+    if (faltas <= 5) return 30;
+    if (faltas <= 14) return 24;
+    if (faltas <= 23) return 18;
+    if (faltas <= 32) return 12;
+    return 0;
+  }
+  function ferias({ salario, mediaVar = 0, faltas = 0, abono = false, diasGozo, dependentes = 0, pensao = 0 }) {
+    const direito = diasDeFerias(faltas);
+    if (direito === 0) return { resumo: [{ t: 'Sem direito a férias neste período (mais de 32 faltas injustificadas)', v: 0 }], passos: [], avisos: ['Art. 130 da CLT: com mais de 32 faltas injustificadas no período aquisitivo o empregado perde o direito.'], liquido: 0 };
+    const maxAbono = Math.floor(direito / 3);
+    const diasAbono = abono ? maxAbono : 0;
+    const gozo = diasGozo ? Math.min(Math.max(1, Math.floor(n(diasGozo))), direito - diasAbono) : direito - diasAbono;
+    const base = n(salario) + n(mediaVar);
+    const dia = base / 30;
+    const vGozo = r2(dia * gozo), terco = r2(vGozo / 3);
+    const vAbono = r2(dia * diasAbono), tercoAbono = r2(vAbono / 3);
+    const trib = r2(vGozo + terco);
+    const i = passosINSS(trib);
+    const ir = irrf(trib, { inss: i.total, dependentes, pensao });
+    const liq = r2(trib + vAbono + tercoAbono - i.total - ir.valor - n(pensao));
+    const passos = [L('Remuneração base', base, 'salário + média de variáveis'), L('Valor do dia', r2(dia), `${money(base)} ÷ 30`), L(`Férias gozadas (${gozo} dias)`, vGozo), L('1/3 constitucional', terco, 'um terço sobre as férias gozadas')];
+    if (diasAbono) passos.push(L(`Abono pecuniário (${diasAbono} dias vendidos)`, vAbono, 'isento de INSS e IRRF'), L('1/3 sobre o abono', tercoAbono, 'isento de INSS e IRRF'));
+    passos.push(L('Base de INSS/IRRF', trib, 'férias gozadas + 1/3'), ...i.passos, L('INSS total', -i.total), ...passosIRRF(ir), L('Líquido das férias', liq));
+    return {
+      resumo: [{ t: 'Líquido das férias', v: liq, destaque: true }, { t: 'Bruto (com 1/3 e abono)', v: r2(trib + vAbono + tercoAbono) }, { t: 'Dias de direito', v: direito, fmt: 'dias' }, { t: 'Dias para descansar', v: gozo, fmt: 'dias' }],
+      passos,
+      avisos: ['Pagamento até 2 dias antes do início das férias (art. 145). Atraso gera pagamento em dobro (Súmula 450 do TST).', 'INSS e IRRF calculados só sobre as férias; o holerite real soma o salário do mês e pode mudar o resultado.'],
+      liquido: liq, direito, maxAbono
+    };
+  }
+
+  /* ---------- Regras de férias ---------- */
+  function periodosFerias(admissao, hoje) {
+    const a = D(admissao), h = D(hoje), out = [];
+    for (let k = 0; k < 60; k++) {
+      const ini = addYears(a, k), fim = addDays(addYears(a, k + 1), -1);
+      if (ini > h) break;
+      const concIni = addDays(fim, 1), concFim = addDays(addYears(concIni, 1), -1);
+      const completo = fim < h;
+      const limiteSemDobra = addDays(concFim, 0);
+      let status;
+      if (!completo) status = 'em curso (ainda adquirindo)';
+      else if (concFim < h) status = 'concessivo vencido: se não gozou, a empresa deve pagar em dobro';
+      else status = 'disponível para tirar';
+      out.push({ n: k + 1, aquisIni: iso(ini), aquisFim: iso(fim), concIni: iso(concIni), concFim: iso(limiteSemDobra), status, completo, vencido: completo && concFim < h });
+    }
+    return out;
+  }
+  function pascoa(ano) {
+    const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(Date.UTC(ano, mes - 1, dia));
+  }
+  function feriadosNacionais(ano) {
+    const f = [['01-01', 'Confraternização Universal'], ['04-21', 'Tiradentes'], ['05-01', 'Dia do Trabalho'], ['09-07', 'Independência'], ['10-12', 'Nossa Sra. Aparecida'], ['11-02', 'Finados'], ['11-15', 'Proclamação da República'], ['11-20', 'Consciência Negra'], ['12-25', 'Natal']]
+      .map(([md, nome]) => [`${ano}-${md}`, nome]);
+    f.push([iso(addDays(pascoa(ano), -2)), 'Sexta-feira Santa']);
+    return f;
+  }
+  function validaInicioFerias(inicioISO, { diaDSR = 0 } = {}) {
+    const ini = D(inicioISO), motivos = [];
+    const feriados = new Map([...feriadosNacionais(ini.getUTCFullYear()), ...feriadosNacionais(ini.getUTCFullYear() + 1)]);
+    for (let k = 1; k <= 2; k++) {
+      const d = addDays(ini, k);
+      if (d.getUTCDay() === diaDSR) motivos.push(`${iso(d)} é dia de descanso semanal`);
+      if (feriados.has(iso(d))) motivos.push(`${iso(d)} é feriado (${feriados.get(iso(d))})`);
+    }
+    if (feriados.has(iso(ini))) motivos.push(`${iso(ini)} é feriado (${feriados.get(iso(ini))}); em alguns casos aceitável, mas melhor evitar`);
+    return { ok: motivos.length === 0, motivos };
+  }
+  function validaFracionamento(dias /* array */, total = 30) {
+    const erros = [];
+    const soma = dias.reduce((a, b) => a + b, 0);
+    if (dias.length > 3) erros.push('No máximo 3 períodos.');
+    if (soma !== total) erros.push(`Os períodos somam ${soma} dias, e o esperado é ${total}.`);
+    if (dias.length > 1) {
+      if (!dias.some((d) => d >= 14)) erros.push('Um dos períodos precisa ter pelo menos 14 dias corridos.');
+      if (dias.some((d) => d < 5)) erros.push('Nenhum período pode ter menos de 5 dias corridos.');
+    }
+    return { ok: erros.length === 0, erros };
+  }
+
+  /* ---------- Rescisão ---------- */
+  function rescisao({ admissao, demissao, salario, mediaVar = 0, tipo, aviso = 'indenizado', feriasVencidas = 0, saldoFGTS, dependentes = 0, pensao = 0 }) {
+    const adm = D(admissao), dem = D(demissao);
+    const base = n(salario) + n(mediaVar), dia = base / 30;
+    const anos = anosCompletos(adm, dem);
+    const avisoDias = Math.min(90, 30 + 3 * anos);
+    const linhas = [], passos = [], avisos = [];
+    const tipoNome = { sem_justa: 'Demissão sem justa causa', pedido: 'Pedido de demissão', justa: 'Justa causa', acordo: 'Acordo (art. 484-A)', experiencia: 'Fim do contrato de experiência' }[tipo];
+    // data de projeção (aviso indenizado conta como tempo de serviço)
+    let fimProj = dem, avisoValor = 0, avisoDesc = 0;
+    const indeniza = aviso === 'indenizado';
+    if (tipo === 'sem_justa' && indeniza) { avisoValor = r2(dia * avisoDias); fimProj = addDays(dem, avisoDias); }
+    if (tipo === 'acordo' && indeniza) { avisoValor = r2(dia * avisoDias / 2); fimProj = addDays(dem, Math.floor(avisoDias / 2)); }
+    if (tipo === 'pedido' && indeniza) { avisoDesc = r2(base); } // empregado não cumpriu: desconta 30 dias
+    if (aviso === 'trabalhado') avisoDesc = 0;
+    // saldo de salário
+    const diasMes = dem.getUTCDate();
+    const saldo = r2(dia * diasMes);
+    passos.push(L('Tipo da rescisão', null, tipoNome), L('Remuneração base', base), L(`Saldo de salário (${diasMes} dias)`, saldo, `${money(base)} ÷ 30 × ${diasMes}`));
+    let total = saldo;
+    if (avisoValor) { passos.push(L(`Aviso prévio indenizado (${tipo === 'acordo' ? avisoDias / 2 : avisoDias} dias)`, avisoValor, `30 dias + 3 por ano completo (${anos} ${anos === 1 ? 'ano' : 'anos'})${tipo === 'acordo' ? ', pela metade no acordo' : ''}`)); total += avisoValor; }
+    // 13º
+    let decimo = 0, avosD = 0;
+    if (tipo !== 'justa') {
+      const fimAno = new Date(Date.UTC(dem.getUTCFullYear(), 11, 31));
+      avosD = avos13(adm, fimProj > fimAno ? fimAno : fimProj);
+      if (fimProj > fimAno) avosD += avos13(adm, fimProj); // aviso projetado que invade o ano seguinte
+      decimo = r2(base * avosD / 12);
+      passos.push(L(`13º proporcional (${avosD}/12)`, decimo, avisoValor ? 'inclui a projeção do aviso indenizado' : undefined));
+      total += decimo;
+    } else avisos.push('Na justa causa o empregado perde o 13º proporcional e as férias proporcionais.');
+    // férias
+    let feriasV = 0, feriasP = 0, mesesP = 0;
+    const nv = Math.max(0, Math.floor(n(feriasVencidas)));
+    if (nv > 0) {
+      feriasV = r2(base * nv);
+      passos.push(L(`Férias vencidas (${nv} ${nv === 1 ? 'período' : 'períodos'})`, feriasV, 'um salário por período')), passos.push(L('1/3 sobre férias vencidas', r2(feriasV / 3)));
+      total += feriasV + r2(feriasV / 3);
+    }
+    if (tipo !== 'justa') {
+      const anivUltimo = addYears(adm, anos + 0 - Math.max(0, 0));
+      // início do período aquisitivo em curso: último aniversário, considerando férias vencidas já listadas
+      mesesP = mesesComFracao(anivUltimo, fimProj);
+      if (mesesP > 12) mesesP = 12;
+      feriasP = r2(base * mesesP / 12);
+      passos.push(L(`Férias proporcionais (${mesesP}/12)`, feriasP, 'meses desde o último aniversário de contrato'), L('1/3 sobre férias proporcionais', r2(feriasP / 3)));
+      total += feriasP + r2(feriasP / 3);
+    }
+    if (avisoDesc) { passos.push(L('Desconto: aviso prévio não cumprido', -avisoDesc, 'pedido de demissão sem trabalhar o aviso')); total -= avisoDesc; }
+    // descontos legais: INSS e IRRF no saldo e no 13º (separados). Férias e aviso indenizados não sofrem INSS/IRRF.
+    const iSaldo = passosINSS(saldo);
+    const irSaldo = irrf(saldo, { inss: iSaldo.total, dependentes, pensao });
+    passos.push(L('INSS sobre saldo de salário', -iSaldo.total), L('IRRF sobre saldo de salário', -irSaldo.valor));
+    let descontos = iSaldo.total + irSaldo.valor;
+    if (decimo > 0) {
+      const iD = passosINSS(decimo), irD = irrf(decimo, { inss: iD.total, dependentes, pensao });
+      passos.push(L('INSS sobre 13º', -iD.total), L('IRRF sobre 13º (tributação separada)', -irD.valor));
+      descontos += iD.total + irD.valor;
+    }
+    const liquido = r2(total - descontos);
+    // FGTS
+    const meses = Math.max(1, mesesComFracao(adm, dem));
+    const estimado = r2(base * T.fgts * meses);
+    const saldoUsado = saldoFGTS !== undefined && saldoFGTS !== '' && n(saldoFGTS) > 0 ? n(saldoFGTS) : estimado;
+    const depRescisorio = r2(T.fgts * (saldo + decimo + avisoValor));
+    let multa = 0, saque = 0;
+    const baseFGTS = saldoUsado + depRescisorio;
+    if (tipo === 'sem_justa') { multa = r2(baseFGTS * 0.4); saque = baseFGTS; }
+    if (tipo === 'acordo') { multa = r2(baseFGTS * 0.2); saque = r2(baseFGTS * 0.8); }
+    if (tipo === 'experiencia') { saque = baseFGTS; }
+    if (multa || saque) {
+      passos.push(L('Saldo FGTS considerado', saldoUsado, saldoFGTS ? 'informado por você' : 'estimativa: 8% × meses × remuneração (use o saldo do extrato)'), L('Depósito do FGTS sobre verbas rescisórias', depRescisorio, '8% de saldo + 13º + aviso indenizado'));
+      if (multa) passos.push(L(`Multa do FGTS (${tipo === 'acordo' ? '20' : '40'}%)`, multa, `${money(baseFGTS)} × ${tipo === 'acordo' ? '20' : '40'}%`));
+      if (saque) passos.push(L(tipo === 'acordo' ? 'Saque do FGTS (80%)' : 'Saque do FGTS', saque));
+    }
+    if (tipo === 'acordo') avisos.push('No acordo você NÃO tem direito ao seguro-desemprego, e o FGTS só libera 80% do saldo.');
+    if (tipo === 'sem_justa' || tipo === 'experiencia') avisos.push('Possível seguro-desemprego (não calculado aqui): confira regras e valores no gov.br.');
+    if (tipo === 'sem_justa') avisos.push('A multa de 40% é paga pela empresa por fora do saldo e não entra no seu pagamento da rescisão.');
+    avisos.push('A rescisão deve ser paga em até 10 dias corridos após o término do contrato (art. 477 §6º). Se você tem férias vencidas em dobro, horas extras ou outras verbas, o total muda.');
+    const totalComFGTS = r2(liquido + (tipo === 'acordo' || tipo === 'sem_justa' || tipo === 'experiencia' ? saque : 0) + multa);
+    return {
+      resumo: [
+        { t: 'Líquido da rescisão (a receber da empresa)', v: liquido, destaque: true },
+        ...(multa ? [{ t: 'Multa do FGTS (paga pela empresa ao FGTS)', v: multa }] : []),
+        ...(saque ? [{ t: 'Saque do FGTS', v: saque }] : []),
+        { t: 'Total (rescisão + saque + multa)', v: totalComFGTS }
+      ],
+      passos, avisos, liquido, avisoDias, anos, avos13: avosD, mesesFerias: mesesP
+    };
+  }
+
+  /* ---------- Horas extras ---------- */
+  function horasExtras({ salario, jornada = 220, he50 = 0, he100 = 0, horasNoturnas = 0, diasUteis = 25, domingosFeriados = 5, dependentes = 0 }) {
+    const hora = n(salario) / n(jornada);
+    const v50 = r2(hora * 1.5 * n(he50)), v100 = r2(hora * 2 * n(he100));
+    const adNot = r2(hora * 0.2 * n(horasNoturnas));
+    const he = v50 + v100;
+    const dsr = n(diasUteis) > 0 ? r2((he + adNot) / n(diasUteis) * n(domingosFeriados)) : 0;
+    const bruto = r2(n(salario) + he + adNot + dsr);
+    const s = salarioLiquido({ salario: bruto, dependentes });
+    return {
+      resumo: [{ t: 'Total de horas extras + DSR (bruto)', v: r2(he + adNot + dsr), destaque: true }, { t: 'Salário bruto do mês com extras', v: bruto }, { t: 'Líquido do mês', v: s.liquido }],
+      passos: [L('Valor da hora normal', r2(hora), `${money(salario)} ÷ ${jornada} h`), L(`Horas extras 50% (${he50} h)`, v50, `${money(hora)} × 1,5`), L(`Horas extras 100% (${he100} h)`, v100, `${money(hora)} × 2`), L(`Adicional noturno 20% (${horasNoturnas} h)`, adNot, 'sobre as horas trabalhadas à noite (22h às 5h)'), L('DSR sobre extras', dsr, `(${money(he + adNot)} ÷ ${diasUteis} dias úteis) × ${domingosFeriados} domingos/feriados`), L('Bruto do mês', bruto), L('INSS', -s.inss), L('IRRF', -s.irrf), L('Líquido do mês', s.liquido)],
+      avisos: ['Horas extras previstas em convenção coletiva podem pagar percentuais maiores que 50%.', 'A hora noturna é reduzida (52min30s); se a empresa não ajusta a jornada, o cálculo muda.'],
+      liquido: s.liquido
+    };
+  }
+
+  /* ---------- Aposentadoria (Tesouro Renda+): simulação em reais de hoje, antes do IR ---------- */
+  function aposentadoria({ aporte, anos, taxaReal = 6, rendaDesejada }) {
+    const i = Math.pow(1 + n(taxaReal) / 100, 1 / 12) - 1, meses = Math.round(n(anos) * 12), N = 240;
+    const fatorAcum = i === 0 ? meses : (Math.pow(1 + i, meses) - 1) / i;
+    const fatorRenda = i === 0 ? 1 / N : i / (1 - Math.pow(1 + i, -N));
+    const acumulado = r2(n(aporte) * fatorAcum);
+    const renda = r2(acumulado * fatorRenda);
+    const aporteNecessario = n(rendaDesejada) > 0 ? r2(n(rendaDesejada) / (fatorAcum * fatorRenda)) : 0;
+    const investido = r2(n(aporte) * meses);
+    return {
+      resumo: [{ t: 'Renda mensal por 20 anos (240 meses)', v: renda, destaque: true }, { t: 'Acumulado ao começar a receber', v: acumulado }, { t: 'Total que você aportou', v: investido }, ...(aporteNecessario ? [{ t: `Aporte mensal para ter ${money(rendaDesejada)}/mês`, v: aporteNecessario }] : [])],
+      passos: [L('Taxa real considerada', null, `${taxaReal}% ao ano acima da inflação (hipótese sua)`), L(`Acumulação (${meses} meses)`, acumulado, `${money(aporte)} por mês com juros compostos`), L('Renda mensal (240 parcelas)', renda, 'o saldo é pago em 240 meses, como no Tesouro Renda+')],
+      avisos: ['Simulação em reais de hoje (já descontada a inflação), ANTES do imposto de renda (15% no longo prazo) e das taxas da B3. O rendimento real futuro é incerto e o título pode marcar a mercado se vendido antes do vencimento.', 'Não é recomendação de investimento.'],
+      acumulado, renda, aporteNecessario
+    };
+  }
+
+  /* ---------- CLT x PJ ---------- */
+  function liquidoCLTAnual({ salario, beneficios = 0, dependentes = 0 }) {
+    const sal = salarioLiquido({ salario, dependentes });
+    const mensal12 = r2(sal.liquido * 12);
+    const dec = decimoTerceiro({ salario, avos: 12, dependentes });
+    // férias: o salário do mês continua sendo pago; o extra é o 1/3 líquido de IR/INSS
+    const terco = r2(n(salario) / 3);
+    const iT = inss(n(salario) + terco) - inss(n(salario));
+    // aproximação conservadora: 1/3 sofre as mesmas alíquotas marginais do salário
+    const irCom = irrf(n(salario) + terco, { inss: inss(n(salario) + terco), dependentes }).valor;
+    const irSem = irrf(n(salario), { inss: inss(n(salario)), dependentes }).valor;
+    const tercoLiq = r2(terco - iT - (irCom - irSem));
+    const fgts = r2(T.fgts * (n(salario) * 13 + terco));
+    const benef = r2(n(beneficios) * 12);
+    return { mensal12, decimo: dec.liquido, tercoLiq, fgts, benef, total: r2(mensal12 + dec.liquido + tercoLiq + fgts + benef), liquidoMensal: sal.liquido, inss: sal.inss, irrf: sal.irrf };
+  }
+  function aliquotaEfetivaSimples(rbt12, tabela) {
+    for (const [lim, al, ded] of tabela) if (rbt12 <= lim) return (rbt12 * al - ded) / rbt12;
+    return null;
+  }
+  function pjSimples(fat, { anexo, contador = 0, dependentes = 0 }) {
+    const rbt12 = fat * 12;
+    if (rbt12 > 4800000) return null;
+    const tab = anexo === 'III' ? T.anexoIII : T.anexoV;
+    const ef = aliquotaEfetivaSimples(rbt12, tab);
+    const das = r2(fat * ef);
+    const prolabore = anexo === 'III' ? r2(Math.max(T.salarioMinimo, fat * 0.28)) : T.salarioMinimo;
+    const plBase = Math.min(prolabore, fat);
+    const inssPl = r2(Math.min(plBase, T.inssTeto) * 0.11);
+    const irPl = irrf(plBase, { inss: inssPl, dependentes }).valor;
+    const liquido = r2(fat - das - inssPl - irPl - contador);
+    return { regime: `Simples Nacional, Anexo ${anexo}`, anexo, aliquotaEfetiva: ef, das, prolabore: plBase, inssPl, irPl, contador, liquido, fatorR: plBase / fat };
+  }
+  function pjMEI(fat, { contador = 0 }) {
+    if (fat * 12 > T.meiAnual) return null;
+    const das = r2(T.salarioMinimo * 0.05 + 5);
+    return { regime: 'MEI (serviços)', das, prolabore: 0, inssPl: 0, irPl: 0, contador, liquido: r2(fat - das - contador), aliquotaEfetiva: das / fat };
+  }
+  function melhorPJ(fat, opts) {
+    const c = [pjMEI(fat, opts), pjSimples(fat, { ...opts, anexo: 'III' }), pjSimples(fat, { ...opts, anexo: 'V' })].filter(Boolean);
+    c.sort((a, b) => b.liquido - a.liquido);
+    return { melhor: c[0], todas: c };
+  }
+  function cltXpj({ salario, beneficios = 0, dependentes = 0, faturamento, contador = 250, mesesSemFaturar = 1 }) {
+    const clt = liquidoCLTAnual({ salario, beneficios, dependentes });
+    const { melhor, todas } = melhorPJ(n(faturamento), { contador, dependentes });
+    const fatores = 12 - n(mesesSemFaturar);
+    const pjAnual = melhor ? r2(melhor.liquido * fatores) : 0;
+    // faturamento necessário: busca binária
+    let lo = 0, hi = Math.max(n(faturamento), n(salario)) * 4 + 1000, equal = null;
+    for (let k = 0; k < 60; k++) {
+      const mid = (lo + hi) / 2;
+      const m = melhorPJ(mid, { contador, dependentes }).melhor;
+      const v = m ? m.liquido * fatores : -Infinity;
+      if (v < clt.total) lo = mid; else hi = mid;
+      equal = hi;
+    }
+    const equiv = r2(clt.total / 12);
+    const passos = [
+      L('CLT: líquido mensal × 12', clt.mensal12, `${money(clt.liquidoMensal)} × 12`),
+      L('CLT: 13º líquido', clt.decimo),
+      L('CLT: 1/3 de férias (líquido aprox.)', clt.tercoLiq),
+      L('CLT: FGTS depositado (8%)', clt.fgts, 'dinheiro seu, bloqueado até o saque'),
+      ...(clt.benef ? [L('CLT: benefícios (VR/VA/saúde) × 12', clt.benef)] : []),
+      L('CLT: total no ano', clt.total),
+      L('CLT equivale a por mês', equiv, 'total ÷ 12')
+    ];
+    for (const m of todas) passos.push(L(`PJ ${m.regime}: líquido por mês`, m.liquido, `DAS ${money(m.das)}${m.inssPl ? ` · INSS pró-labore ${money(m.inssPl)}` : ''}${m.irPl ? ` · IRRF pró-labore ${money(m.irPl)}` : ''}${m.contador ? ` · contador ${money(m.contador)}` : ''}`));
+    if (melhor) passos.push(L('PJ (melhor regime) no ano', pjAnual, `${money(melhor.liquido)} × ${fatores} meses faturando`));
+    return {
+      resumo: [
+        { t: 'CLT equivale a (por mês)', v: equiv, destaque: true },
+        { t: melhor ? `PJ líquido por mês (${melhor.regime})` : 'PJ indisponível neste faturamento', v: melhor ? melhor.liquido : 0 },
+        { t: `Diferença anual (PJ − CLT)`, v: r2(pjAnual - clt.total) },
+        { t: 'Faturamento PJ para igualar o CLT', v: r2(equal), nota: `${(equal / (n(salario) || 1)).toFixed(2).replace('.', ',')}× o salário bruto CLT` }
+      ],
+      passos,
+      avisos: ['Comparação financeira, sem valorar estabilidade, seguro-desemprego, multa de 40% do FGTS, aviso prévio e plano de carreira, que só o CLT dá.', 'No Simples Anexo III o pró-labore é fixado em 28% do faturamento (fator R); no Anexo V, em 1 salário mínimo. Lucro distribuído é isento de IR até R$ 50 mil/mês por sócio.', 'O MEI só vale para atividades permitidas e faturamento até R$ 81 mil/ano; contribui só sobre 1 salário mínimo para o INSS.'],
+      clt, pj: melhor, todas, equal: r2(equal), equiv
+    };
+  }
+
+  return { T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
+});

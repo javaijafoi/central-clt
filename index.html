@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Central CLT: calculadoras de salário líquido, férias, 13º, rescisão e CLT x PJ</title>
+<meta name="description" content="Calculadoras CLT grátis e no navegador: salário líquido 2026 (INSS e IRRF), férias, 13º, rescisão, horas extras, CLT x PJ e regras de férias, com o passo a passo da conta.">
+<link rel="canonical" href="https://clt.javaijafoi.dev/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="Peter (@javaijafoi)">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Central CLT"><meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Central CLT: calculadoras de salário líquido, férias, 13º, rescisão e CLT x PJ">
+<meta property="og:description" content="Calculadoras CLT grátis e no navegador: salário líquido 2026 (INSS e IRRF), férias, 13º, rescisão, horas extras, CLT x PJ e regras de férias, com o passo a passo da conta.">
+<meta property="og:url" content="https://clt.javaijafoi.dev/">
+<meta property="og:image" content="https://clt.javaijafoi.dev/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Central CLT.p8: calculadoras trabalhistas em estilo Pico">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Central CLT: calculadoras de salário líquido, férias, 13º, rescisão e CLT x PJ">
+<meta name="twitter:description" content="Calculadoras CLT grátis e no navegador, com tabelas de 2026 e o passo a passo da conta.">
+<meta name="twitter:image" content="https://clt.javaijafoi.dev/og.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "@id": "https://clt.javaijafoi.dev/#app", "name": "Central CLT", "url": "https://clt.javaijafoi.dev/", "description": "Calculadoras CLT grátis e no navegador: salário líquido 2026 (INSS e IRRF), férias, 13º, rescisão, horas extras, CLT x PJ e regras de férias, com o passo a passo da conta.", "applicationCategory": "FinanceApplication", "operatingSystem": "Qualquer navegador moderno", "inLanguage": "pt-BR", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}, "author": {"@type": "Person", "name": "Peter", "url": "https://javaijafoi.dev", "sameAs": ["https://github.com/javaijafoi"]}, "codeRepository": "https://github.com/javaijafoi/central-clt", "image": "https://clt.javaijafoi.dev/og.png", "featureList": ["Salário líquido com INSS e IRRF 2026", "Férias, abono e regras de férias", "13º salário em duas parcelas", "Rescisão por tipo de desligamento", "Comparador CLT x PJ (MEI e Simples)", "Horas extras e DSR", "Guias sobre CIPA, INSS e aposentadoria", "Simulador de aposentadoria com Tesouro Renda+"]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "As tabelas são de qual ano?", "acceptedAnswer": {"@type": "Answer", "text": "INSS (Portaria Interministerial MPS/MF nº 13/2026, teto de R$ 8.475,55), IRRF mensal e a redução da Lei 15.270/2025, que zera o imposto até R$ 5.000 de renda mensal. Todos de 2026."}}, {"@type": "Question", "name": "Quando posso tirar férias?", "acceptedAnswer": {"@type": "Answer", "text": "Depois de 12 meses de trabalho (período aquisitivo), a empresa tem os 12 meses seguintes (período concessivo) para conceder. Passou desse prazo, as férias devem ser pagas em dobro."}}, {"@type": "Question", "name": "Posso dividir as férias?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, em até 3 períodos, desde que um tenha pelo menos 14 dias corridos e os outros pelo menos 5 dias cada."}}, {"@type": "Question", "name": "Quando o 13º é pago?", "acceptedAnswer": {"@type": "Answer", "text": "A primeira parcela, sem descontos, até 30 de novembro. A segunda, com INSS e IRRF, até 20 de dezembro."}}, {"@type": "Question", "name": "As contas são exatas?", "acceptedAnswer": {"@type": "Answer", "text": "São estimativas feitas com as regras e tabelas vigentes, e mostram o passo a passo. O cálculo oficial é o da folha de pagamento da sua empresa."}}, {"@type": "Question", "name": "Meus dados são enviados para algum servidor?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Tudo é calculado no seu navegador e nada é gravado."}}]}]}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath d='M6 24V8h20v16z' fill='none' stroke='%23ffec27' stroke-width='3'/%3E%3Cpath d='M10 16h12M16 12v8' stroke='%2300e436' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--navy:#1d2b53;--deep:#0d1330;--line:#5f574f;--tx:#fff1e8;--mut:#c2c3c7;--ok:#00e436;--warn:#ffec27;--bad:#ff004d;--acc:#29adff;--pink:#ff77a8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:24px/24px 'VT323',monospace;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));max-width:880px;margin-inline:auto;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px);background-size:100% 4px}
+h1{font:16px/24px 'Press Start 2P',monospace;color:var(--warn);margin:8px 0 8px;text-shadow:3px 3px 0 var(--bad)}
+h2{font:16px/24px 'Press Start 2P',monospace;color:var(--warn);margin:0 0 16px}
+h3{font:16px/24px 'Press Start 2P',monospace;color:var(--acc);margin:24px 0 8px;font-weight:400}
+a{color:var(--acc)}
+p{margin:8px 0}
+.sub{color:var(--mut);margin:0 0 16px}
+.card,details.card{background:var(--navy);border:4px solid var(--mut);box-shadow:4px 4px 0 var(--bad);padding:16px;margin-bottom:16px}
+.fato{border-color:var(--warn);box-shadow:4px 4px 0 var(--ok);display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.fato .tag{font:16px/24px 'Press Start 2P',monospace;color:#000;background:var(--warn);padding:4px 8px}
+.fato p{flex:1 1 280px;margin:0}
+button{font:16px/24px 'Press Start 2P',monospace;border:4px solid #000;box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),4px 4px 0 #000;padding:8px 16px;background:var(--acc);color:#000;cursor:pointer;border-radius:0}
+button:active{transform:translate(4px,4px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.35)}
+button.sec{background:var(--pink)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.tab{font-size:16px;padding:8px 12px;background:var(--navy);color:var(--tx);border-color:var(--line);box-shadow:none}
+.tab[aria-selected=true]{background:var(--warn);color:#000;border-color:#000;box-shadow:4px 4px 0 var(--bad)}
+.panel[hidden]{display:none}
+.layout{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+.form label{display:block;margin:12px 0 4px;color:var(--mut)}
+.form label.chk{display:flex;gap:8px;align-items:flex-start;color:var(--tx)}
+.form label:first-child{margin-top:0}
+input,select{font:24px/24px 'VT323',monospace;background:var(--deep);color:var(--tx);border:4px solid var(--line);padding:4px 8px;width:100%;border-radius:0;min-height:40px}
+input[type=checkbox]{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--ok)}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:4px solid var(--warn);outline-offset:0}
+small{display:block;color:var(--mut);font-size:20px;line-height:20px;margin-top:4px}
+.res{display:grid;gap:12px}
+.hl{display:flex;flex-direction:column}
+.hl span{color:var(--mut)}
+.hl b{font:16px/24px 'Press Start 2P',monospace;color:var(--tx)}
+.hl.big b{color:var(--ok);font-size:24px;line-height:32px}
+summary{font:16px/24px 'Press Start 2P',monospace;cursor:pointer;color:var(--warn)}
+.steps{width:100%;border-collapse:collapse;margin-top:12px}
+.steps td{padding:6px 4px;border-bottom:2px solid var(--line);vertical-align:top}
+.steps td.n{text-align:right;white-space:nowrap}
+.neg{color:var(--pink)}
+.aviso{border-style:dashed;box-shadow:none}
+.aviso ul,.guia ul{margin:8px 0 0;padding-left:24px}
+.aviso li,.guia li{margin:8px 0}
+.small,.estim{color:var(--mut);font-size:20px;line-height:20px}
+.goodt{color:var(--ok)}.badt{color:var(--bad)}
+.guia{border-color:var(--acc)}
+table.t{border-collapse:collapse;width:100%;margin:8px 0}
+table.t td,table.t th{border:2px solid var(--line);padding:4px 8px;text-align:left;font-weight:400}
+table.t th{color:var(--warn)}
+.nav{margin:32px 0 8px;border-top:4px solid var(--line);padding-top:16px;color:var(--mut)}
+.tbtn{display:inline-block}
+</style>
+</head>
+<body>
+<h1>CENTRAL CLT.P8</h1>
+<p class="sub">Calculadoras trabalhistas com as tabelas de 2026, o passo a passo de cada conta e nada enviado a ninguém. Tudo roda no seu navegador.</p>
+
+<div class="card fato" id="fato" aria-live="polite">
+  <span class="tag" id="fatoTag">VOCÊ SABIA?</span>
+  <p id="fatoTxt"></p>
+  <button class="sec" id="fatoBtn" type="button">Outra</button>
+</div>
+
+<nav class="tabs" aria-label="Calculadoras">
+  <button class="tab" data-t="liquido" type="button">Salário líquido</button>
+  <button class="tab" data-t="ferias" type="button">Férias</button>
+  <button class="tab" data-t="regras" type="button">Regras de férias</button>
+  <button class="tab" data-t="decimo" type="button">13º</button>
+  <button class="tab" data-t="rescisao" type="button">Rescisão</button>
+  <button class="tab" data-t="cltpj" type="button">CLT x PJ</button>
+  <button class="tab" data-t="extras" type="button">Horas extras</button>
+  <button class="tab" data-t="aposentadoria" type="button">Aposentadoria</button>
+  <button class="tab" data-t="guias" type="button">CIPA e INSS</button>
+</nav>
+
+<main>
+<section class="panel" id="t-liquido"><h2>Salário líquido</h2><p class="sub">Quanto sobra depois do INSS e do IRRF, já com a nova isenção até R$ 5.000.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-ferias" hidden><h2>Férias</h2><p class="sub">Valor líquido, com o terço constitucional e a opção de vender dias (abono).</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-regras" hidden><h2>Regras de férias</h2>
+<div class="card"><h3>Quando posso tirar?</h3>
+<label for="rf-adm">Data de admissão</label><input type="date" id="rf-adm">
+<div id="rf-per"></div>
+<p class="small">Período aquisitivo é o ano em que você conquista as férias. Período concessivo é o ano seguinte, em que a empresa precisa conceder. Fora desse prazo, as férias são pagas em dobro (art. 137 da CLT).</p></div>
+<div class="card"><h3>Posso começar nesta data?</h3>
+<label for="rf-ini">Início desejado das férias</label><input type="date" id="rf-ini">
+<label for="rf-dsr">Seu dia de descanso semanal</label><select id="rf-dsr"><option value="0">Domingo</option><option value="6">Sábado</option><option value="5">Sexta</option></select>
+<p id="rf-ini-out"></p>
+<p class="small">Pela CLT (art. 134, §3º) as férias não podem começar nos 2 dias que antecedem feriado ou dia de descanso semanal. Aqui entram só feriados nacionais: confira também os do seu município e estado.</p></div>
+<div class="card"><h3>Posso dividir assim?</h3>
+<label for="rf-frac">Dias de cada período (exemplo: 14 + 10 + 6)</label><input type="text" id="rf-frac" value="14 + 10 + 6">
+<p id="rf-frac-out"></p></div>
+<div class="card guia"><h3>O que mais a lei diz</h3><ul>
+<li>Direito: depois de 12 meses de trabalho, 30 dias corridos, reduzidos por faltas injustificadas (até 5 faltas: 30 dias; 6 a 14: 24; 15 a 23: 18; 24 a 32: 12; mais de 32: perde o direito).</li>
+<li>Divisão: até 3 períodos, sendo um com pelo menos 14 dias e os outros com pelo menos 5 dias, e só com a sua concordância.</li>
+<li>Abono pecuniário: você pode converter até 1/3 em dinheiro, pedindo até 15 dias antes do fim do período aquisitivo.</li>
+<li>Pagamento: até 2 dias antes do início, com acréscimo de 1/3. Aviso da data: com pelo menos 30 dias de antecedência.</li>
+<li>Quem decide a data é a empresa, mas dentro do período concessivo. Funcionários da mesma família que trabalham juntos podem sair no mesmo período se quiserem.</li>
+</ul></div></section>
+
+<section class="panel" id="t-decimo" hidden><h2>13º salário</h2><p class="sub">As duas parcelas e o que cada uma desconta.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-rescisao" hidden><h2>Rescisão</h2><p class="sub">Demissão, pedido, acordo, justa causa ou fim da experiência: o que entra em cada caso.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-cltpj" hidden><h2>CLT x PJ</h2><p class="sub">Quanto o PJ precisa faturar para valer o mesmo que o CLT, contando 13º, férias, FGTS e benefícios.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-extras" hidden><h2>Horas extras e DSR</h2><p class="sub">Extras a 50% e 100%, adicional noturno e o DSR sobre elas.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-aposentadoria" hidden><h2>Aposentadoria</h2>
+<div class="card guia"><h3>O INSS não precisa ser o único plano</h3>
+<p>O INSS paga no máximo o teto (R$ 8.475,55 em 2026), e a média das contribuições costuma render bem menos que o último salário. Quem é CLT pode complementar com um investimento próprio.</p>
+<p>O <b>Tesouro Renda+ Aposentadoria Extra</b> é um título público do governo federal feito para isso: você escolhe o ano em que quer começar a receber (os vencimentos vão de 2030 a 2065, de 5 em 5 anos), faz aportes durante o caminho, e a partir do ano escolhido o saldo vira <b>240 rendas mensais</b> (20 anos), corrigidas pela inflação (IPCA) mais uma taxa. Dá para começar com poucos reais por mês, pelo site ou app do Tesouro Direto ou por uma corretora.</p>
+<ul>
+<li>Antes do vencimento você pode vender, mas pelo preço de mercado, que pode ser menor que o investido.</li>
+<li>Incide imposto de renda sobre o rendimento (tabela regressiva, até 15% no longo prazo) e taxa de custódia da B3.</li>
+<li>Complementa o INSS e o FGTS, não substitui. Não é recomendação de investimento: veja as condições atuais no <a href="https://www.tesourodireto.com.br/produtos/tesouro-renda" rel="noopener">site oficial do Tesouro Direto</a>.</li></ul></div>
+<h3>Simulador</h3><p class="sub">Em reais de hoje (já descontada a inflação) e antes do imposto de renda.</p>
+<div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-guias" hidden><h2>CIPA e INSS</h2>
+<div class="card guia"><h3>CIPA</h3>
+<p>A Comissão Interna de Prevenção de Acidentes e de Assédio é um grupo dentro da empresa, previsto na NR-5, que cuida da segurança e da saúde de quem trabalha ali.</p>
+<ul>
+<li><b>Quem tem:</b> depende do número de empregados e do grau de risco da atividade (quadros da NR-5). Empresas menores, que não precisam de CIPA, indicam um designado para cuidar da prevenção.</li>
+<li><b>Como é formada:</b> metade de representantes do empregador, indicados, e metade de representantes dos empregados, eleitos por voto secreto. O mandato dura 1 ano, com uma reeleição possível.</li>
+<li><b>Estabilidade:</b> o empregado eleito, titular ou suplente, não pode ser dispensado sem justa causa desde o registro da candidatura até 1 ano após o fim do mandato (art. 10, II, "a", do ADCT; Súmula 339 do TST). Os indicados pela empresa não têm essa garantia.</li>
+<li><b>O que faz:</b> identifica riscos, investiga acidentes, se reúne todo mês e organiza a SIPAT (Semana Interna de Prevenção de Acidentes do Trabalho). Desde a Lei 14.457/2022 também atua na prevenção do assédio e da violência no trabalho.</li>
+<li><b>Se quiser participar:</b> a empresa deve divulgar um edital da eleição com antecedência. Candidatar-se é um direito, e o sindicato pode orientar.</li></ul></div>
+<div class="card guia"><h3>INSS</h3>
+<p>O desconto do INSS é progressivo: cada alíquota só incide sobre a parte do salário que cai dentro da faixa. A tabela de 2026 (Portaria Interministerial MPS/MF nº 13/2026):</p>
+<table class="t" id="tbInss"></table>
+<p>O IRRF mensal em 2026 (tabela progressiva, com a redução da Lei 15.270/2025: renda tributável até R$ 5.000 não paga, e entre R$ 5.000,01 e R$ 7.350 o imposto é reduzido por uma fórmula):</p>
+<table class="t" id="tbIrrf"></table>
+<ul>
+<li><b>Aposentadoria por idade</b> (regra geral para quem entrou no sistema depois de 13/11/2019): 65 anos e 20 de contribuição para homens, 62 anos e 15 para mulheres. O benefício começa em 60% da média e sobe 2% por ano de contribuição acima desse mínimo. Quem já contribuía antes tem regras de transição.</li>
+<li><b>Auxílio por incapacidade temporária</b> (antigo auxílio-doença): exige 12 contribuições, dispensadas em caso de acidente.</li>
+<li><b>Salário-maternidade:</b> 120 dias, sem carência para a empregada CLT.</li>
+<li><b>Qualidade de segurado:</b> depois que você para de contribuir, a proteção continua por 12 meses (o chamado período de graça), com extensões em alguns casos.</li>
+<li><b>Dica:</b> confira seu CNIS no Meu INSS (gov.br) e corrija vínculos ou salários faltando.</li></ul></div></section>
+</main>
+
+<div class="nav small">
+<p>Central CLT é um projeto de <a href="https://javaijafoi.dev">Peter</a> · <a href="https://github.com/javaijafoi/central-clt">código</a>. Base: INSS (Portaria Interministerial MPS/MF nº 13/2026), IRRF mensal e redução da Lei 15.270/2025, desconto simplificado de R$ 607,20, dependente de R$ 189,59, Simples Nacional (LC 123/2006), CLT e súmulas do TST. Os resultados são <b>estimativas</b>: o holerite da sua empresa é o que vale, e acordos coletivos podem mudar regras.</p>
+<p>Tudo roda no seu navegador. Nada é enviado nem gravado.</p></div>
+
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
