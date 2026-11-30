@@ -87,6 +87,18 @@ t(C.analisaEscala({ trab: 5, folga: 2, horas: 11, intervalo: 60, dataInicio: '20
 t(C.analisaEscala({ trab: 5, folga: 2, horas: 8, intervalo: 30, dataInicio: '2026-12-07' }).checks.some((c) => c.nivel === 'erro' && /Intervalo/.test(c.t)), 'intervalo de 30 min em jornada de 8 h');
 eq(C.analisaEscala({ trab: 5, folga: 2, horas: 8, intervalo: 60, inicio: '22:00', dataInicio: '2026-12-07' }).noturno, 7, 'noturno das 22h às 5h = 7 h');
 t(C.analisaEscala({ ...C.MODELOS['6x2'], dataInicio: '2026-12-07' }).checks.some((c) => c.nivel === 'erro' && /domingos seguidos/.test(c.t)), 'comércio: 3 domingos seguidos');
+// EC 141/2026: 42 h
+eq(C.limiteSemanal('2026-12-15'), 44, 'limite 44 h até 15/12/2026'); eq(C.limiteSemanal('2026-12-16'), 42, 'limite 42 h em 16/12/2026'); eq(C.limiteSemanal('2027-12-16'), 40, 'limite 40 h em 16/12/2027');
+eq(C.divisorHora(44), 220, 'divisor 220'); eq(C.divisorHora(42), 210, 'divisor 210'); eq(C.divisorHora(40), 200, 'divisor 200');
+eq(C.horasPara('5x2', 42), 8.4, '5x2 a 42 h = 8h24'); eq(C.horasPara('6x1', 42), 7, '6x1 a 42 h = 7 h'); eq(C.horasPara('5x2', 40), 8, '5x2 a 40 h = 8 h');
+const n52 = C.analisaEscala({ ...C.MODELOS['5x2'], horas: 8.4, limite: 42 });
+eq(n52.horasSemana, 42, '5x2 de 8h24 fecha 42 h'); eq(n52.erros, 0, '5x2 de 8h24 sem erro em 42 h'); eq(n52.folgasSemana, 2, '5x2 tem 2 folgas por semana');
+t(C.analisaEscala({ ...C.MODELOS['5x2'], limite: 42 }).erros > 0, '5x2 de 8h48 passa de 42 h');
+const n61 = C.analisaEscala({ ...C.MODELOS['6x1'], horas: 7, limite: 42 });
+t(n61.checks.some((c) => c.nivel === 'erro' && /folga por semana/.test(c.t)), '6x1 não cumpre 2 dias de descanso em 42 h');
+t(C.analisaEscala({ ...C.MODELOS['6x1'], limite: 44 }).checks.some((c) => c.nivel === 'info' && /folga por semana/.test(c.t)), '6x1 só avisa antes de 16/12/2026');
+t(C.analisaEscala({ ...C.MODELOS['5x2'], horas: 8.4, limite: 40 }).checks.some((c) => c.nivel === 'erro' && /Média/.test(c.t)), '8h24 em 5x2 passa de 40 h');
+eq(C.analisaEscala({ ...C.MODELOS['12x36'], limite: 42 }).erros, 0, '12x36 ok em 42 h');
 eq(C.dimensionaEquipe({ ...C.MODELOS['12x36'], diasFunc: 7, horasFuncDia: 24, postos: 1 }).minimo, 4, '12x36 24x7 com 1 posto: 4 pessoas');
 eq(C.dimensionaEquipe({ ...C.MODELOS['5x2'], diasFunc: 5, horasFuncDia: 8, postos: 1 }).minimo, 1, '5x2 segunda a sexta, 1 posto: 1 pessoa');
 eq(C.dimensionaEquipe({ ...C.MODELOS['5x2'], diasFunc: 6, horasFuncDia: 8, postos: 1 }).minimo, 2, '5x2 segunda a sábado precisa de 2');

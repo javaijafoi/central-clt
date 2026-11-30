@@ -512,6 +512,17 @@
     '4x2': { nome: '4x2 (4 dias de 6 horas, 2 de folga)', trab: 4, folga: 2, horas: 6, intervalo: 15, inicio: '08:00' },
     '12x36': { nome: '12x36 (12 horas de trabalho, 36 de descanso)', trab: 1, folga: 1, horas: 12, intervalo: 60, inicio: '07:00' }
   };
+  /* EC 141/2026 (PEC 221/2019): 44 h até 15/12/2026, 42 h a partir de 16/12/2026, 40 h a partir de 16/12/2027 */
+  const JORNADA = [['2000-01-01', 44], ['2026-12-16', 42], ['2027-12-16', 40]];
+  const limiteSemanal = (data) => { const s = String(data || '').slice(0, 10); let l = 44; for (const [d, h] of JORNADA) if (s >= d) l = h; return l; };
+  const divisorHora = (limite) => Math.round(n(limite) * 5);   // 44h→220, 42h→210, 40h→200
+  /* Horas por dia que fecham o limite semanal em cada modelo (12x36 e 4x2 têm horas fixas) */
+  function horasPara(chave, limite) {
+    const m = MODELOS[chave]; if (!m) return 0;
+    if (chave === '12x36' || chave === '4x2') return m.horas;
+    return Math.round(limite * (m.trab + m.folga) / (7 * m.trab) * 60) / 60;
+  }
+  const money1 = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
   const hm = (h) => { const m = Math.round(n(h) * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
   const hhmm = (min) => { min = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`; };
   function paraMin(t) { const [h, m] = String(t || '08:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
@@ -523,7 +534,8 @@
     }
     return out;
   }
-  function analisaEscala({ trab, folga, horas, intervalo = 60, inicio = '08:00', setor = 'comercio', dataInicio = '2026-01-05' }) {
+  function analisaEscala({ trab, folga, horas, intervalo = 60, inicio = '08:00', setor = 'comercio', dataInicio = '2026-01-05', limite }) {
+    limite = n(limite) || limiteSemanal(dataInicio);
     trab = Math.max(1, Math.round(n(trab))); folga = Math.max(0, Math.round(n(folga))); horas = n(horas); intervalo = n(intervalo);
     const L = trab + folga, is12x36 = trab === 1 && folga === 1;
     const dias = diasEscala({ trab, folga, dataInicio, dias: 84 });
@@ -552,14 +564,22 @@
     const C = [];
     const add = (nivel, t, nota, base) => C.push({ nivel, t, nota, base });
     // jornada diária
+    const folgasSem = 7 * folga / L, novo = limite < 44;
     if (horas <= 8) add('ok', `Jornada de ${hm(horas)} por dia`, 'Dentro do limite de 8 horas.', 'CF art. 7º, XIII; CLT art. 58');
-    else if (horas <= 10 && !is12x36 && horasSemana <= 44.01) add('atencao', `Jornada de ${hm(horas)} por dia`, 'Passa de 8 horas por dia, mas a semana fecha em até 44 horas: vale como compensação (por exemplo, as horas do sábado distribuídas nos outros dias), com acordo individual escrito ou coletivo, sem pagar hora extra.', 'CLT art. 59, §§ 2º a 6º; Súmula 85 do TST');
+    else if (!is12x36 && trab === 5 && limite === 42 && horas <= 8.4 + 0.01) add('atencao', `Jornada de ${hm(horas)} por dia`, 'Passa de 8 horas, mas é a conta das 42 horas em 5 dias (8h24). Uma decisão do ministro Flávio Dino (STF, 12/11/2026) autoriza isso até 15/12/2027 sem pagar hora extra sobre os 24 minutos. Depois dessa data, a regra volta a ser 8 horas por dia.', 'EC 141/2026; liminar do STF (12/11/2026), ainda a ser confirmada pelo plenário');
+    else if (horas <= 10 && !is12x36 && horasSemana <= limite + 0.01) add('atencao', `Jornada de ${hm(horas)} por dia`, `Passa de 8 horas por dia, mas a semana fecha em até ${limite} horas: vale como compensação (por exemplo, as horas do sábado distribuídas nos outros dias), com acordo individual escrito ou coletivo, sem pagar hora extra.`, 'CLT art. 59, §§ 2º a 6º; Súmula 85 do TST');
     else if (horas <= 10 && !is12x36) add('atencao', `Jornada de ${hm(horas)} por dia`, `Passa de 8 horas: o excedente (${hm(horas - 8)}) é hora extra, com no máximo 2 horas por dia e adicional de pelo menos 50%.`, 'CLT art. 59');
     else if (is12x36 && horas <= 12) add('atencao', `Jornada de ${hm(horas)}: só vale como 12x36`, 'Permitida por acordo individual escrito, convenção ou acordo coletivo. Sem esse documento a jornada é irregular.', 'CLT art. 59-A');
     else add('erro', `Jornada de ${hm(horas)} por dia`, is12x36 ? 'Passa de 12 horas, o máximo da escala 12x36.' : 'Passa de 10 horas por dia (8 normais + 2 extras). Só a escala 12x36 pode chegar a 12 horas.', 'CLT arts. 58, 59 e 59-A');
     // carga semanal
-    if (horasSemana <= 44.01) add('ok', `Média de ${hm(horasSemana)} por semana`, is12x36 ? 'A 12x36 alterna semanas de 36 e 48 horas e dá média de 42 horas.' : 'Dentro das 44 horas semanais.', 'CF art. 7º, XIII');
-    else add('erro', `Média de ${hm(horasSemana)} por semana`, `Passa de 44 horas. As ${hm(horasSemana - 44)} excedentes por semana precisam ser pagas como hora extra ou compensadas em banco de horas.`, 'CF art. 7º, XIII; CLT art. 59');
+    if (horasSemana <= limite + 0.01) add('ok', `Média de ${hm(horasSemana)} por semana`, is12x36 ? `A 12x36 alterna semanas de 36 e 48 horas e dá média de 42 horas. Em meses de 31 dias a média pode passar de 42 horas: a diferença deve ser compensada ou paga como hora extra.` : `Dentro das ${limite} horas semanais${limite < 44 ? ' (regra da EC 141/2026)' : ''}.`, 'CF art. 7º, XIII (EC 141/2026)');
+    else if (is12x36) add('atencao', `Média de ${hm(horasSemana)} por semana`, `A média da 12x36 passa de ${limite} horas. Segundo as regras da EC 141, a diferença do mês deve ser compensada ou paga como hora extra, conforme a convenção ou o acordo coletivo.`, 'EC 141/2026; Decreto 13.173/2026');
+    else add('erro', `Média de ${hm(horasSemana)} por semana`, `Passa de ${limite} horas. As ${hm(horasSemana - limite)} excedentes por semana precisam ser pagas como hora extra ou compensadas em banco de horas.`, 'CF art. 7º, XIII; CLT art. 59');
+    if (limite === 44 && horasSemana > 42.01) add('info', 'Muda em 16/12/2026', `A partir de 16/12/2026 o limite cai para 42 horas por semana, sem reduzir o salário. Esta escala (${hm(horasSemana)}) precisará ser ajustada.`, 'EC 141/2026');
+    if (limite === 42 && horasSemana > 40.01) add('info', 'Muda em 16/12/2027', `A partir de 16/12/2027 o limite cai para 40 horas por semana. Esta escala (${hm(horasSemana)}) precisará ser ajustada.`, 'EC 141/2026');
+    // dois dias de descanso semanal
+    if (folgasSem >= 2 - 0.01) add('ok', `${money1(folgasSem)} folgas por semana (média)`, 'Cumpre os 2 dias de descanso semanal remunerado da EC 141, um deles preferencialmente no domingo e cada folga com pelo menos 24 horas seguidas.', 'EC 141/2026; Portaria MTE 2.041/2026');
+    else add(novo ? 'erro' : 'info', `${money1(folgasSem)} folga por semana (média)`, novo ? 'A EC 141 exige 2 dias de descanso semanal remunerado (um deles preferencialmente no domingo). Escalas com 1 folga por semana, como a 6x1, não cumprem a regra.' : 'A partir de 16/12/2026 serão 2 dias de descanso por semana (um deles preferencialmente no domingo). Escalas com 1 folga por semana, como a 6x1, deixam de valer.', 'EC 141/2026');
     // intervalo intrajornada
     const minInt = horas > 6 ? 60 : horas > 4 ? 15 : 0;
     if (intervalo < minInt) add('erro', `Intervalo de ${intervalo} min é pouco`, horas > 6 ? 'Jornada acima de 6 horas exige pelo menos 1 hora de intervalo para refeição e descanso (a convenção coletiva pode reduzir até 30 min).' : 'Jornada entre 4 e 6 horas exige 15 minutos de intervalo.', 'CLT art. 71');
@@ -580,7 +600,7 @@
     // noturno
     if (noturno > 0) add('atencao', `${hm(noturno)} em horário noturno por dia`, 'O trabalho entre 22h e 5h paga adicional de pelo menos 20% e a hora noturna vale 52min30s (na 12x36, a prorrogação da noite também conta).', 'CLT art. 73');
     if (is12x36) add('atencao', 'Pontos da 12x36', 'A remuneração mensal já inclui o DSR e os feriados (feriado trabalhado não gera dobra); intervalo suprimido tem de ser pago; em atividade insalubre a escala é permitida sem licença do Ministério do Trabalho.', 'CLT arts. 59-A e 60; Súmula 444 do TST');
-    return { trab, folga, ciclo: L, is12x36, horas, intervalo, inicio, fim: hhmm(fimMin), span, horasSemana: r2(horasSemana), diasMes, folgasMes, maxSeq, minDescanso: r2(minDescanso), domTrab, maxSeqDom, noturno: r2(noturno), dias, checks: C, erros: C.filter((c) => c.nivel === 'erro').length, atencoes: C.filter((c) => c.nivel === 'atencao').length };
+    return { limite, folgasSemana: r2(folgasSem), trab, folga, ciclo: L, is12x36, horas, intervalo, inicio, fim: hhmm(fimMin), span, horasSemana: r2(horasSemana), diasMes, folgasMes, maxSeq, minDescanso: r2(minDescanso), domTrab, maxSeqDom, noturno: r2(noturno), dias, checks: C, erros: C.filter((c) => c.nivel === 'erro').length, infos: C.filter((c) => c.nivel === 'info').length, atencoes: C.filter((c) => c.nivel === 'atencao').length };
   }
   /* Quantas pessoas cobrem o funcionamento? Distribui as folgas (defasagem do ciclo) de forma gulosa. */
   function dimensionaEquipe({ trab, folga, horas, diasFunc = 7, horasFuncDia = 24, postos = 1, absenteismo = 5, atual = 0 }) {
@@ -614,12 +634,12 @@
     notas.push('Mudar a escala é alteração do contrato: precisa do acordo do empregado, por escrito. Mudança que piora a condição do trabalhador ou reduz o salário sem acordo é nula (CLT art. 468; CF art. 7º, VI, permite redução só por convenção ou acordo coletivo).');
     if (B.is12x36) notas.push('Para a 12x36 é obrigatório acordo individual escrito, convenção ou acordo coletivo (CLT art. 59-A).');
     if (A.is12x36 && !B.is12x36) notas.push('Saindo da 12x36, o salário deixa de incluir DSR e feriados de forma embutida: confira com o contador como fica o divisor da hora e o pagamento dos feriados.');
-    if (B.horasSemana > A.horasSemana + 0.01) notas.push(`A carga sobe de ${hm(A.horasSemana)} para ${hm(B.horasSemana)} por semana: sem reajuste do salário, é aumento de jornada e a diferença acima de 44 horas vira hora extra.`);
+    if (B.horasSemana > A.horasSemana + 0.01) notas.push(`A carga sobe de ${hm(A.horasSemana)} para ${hm(B.horasSemana)} por semana: sem reajuste do salário, é aumento de jornada e a diferença acima de ${B.limite} horas vira hora extra.`);
     if (B.horasSemana < A.horasSemana - 0.01) notas.push(`A carga cai de ${hm(A.horasSemana)} para ${hm(B.horasSemana)} por semana: mantendo o salário, o valor da hora sobe; reduzir o salário junto só com negociação coletiva.`);
     notas.push('Na virada, garanta pelo menos 35 horas seguidas de folga entre a última jornada da escala antiga e a primeira da nova, e acerte por escrito a data de início, o banco de horas e as folgas pendentes.');
     if (dB.contratar > dA.contratar) notas.push(`A nova escala pede ${dB.comReserva - dA.comReserva} pessoa(s) a mais para cobrir o mesmo funcionamento.`);
     return { A, B, dA, dB, notas };
   }
 
-  return { MODELOS, analisaEscala, dimensionaEquipe, comparaEscalas, diasEscala, hm, hhmm, T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, seguroDesemprego, valorSeguro, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
+  return { MODELOS, JORNADA, limiteSemanal, divisorHora, horasPara, analisaEscala, dimensionaEquipe, comparaEscalas, diasEscala, hm, hhmm, T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, seguroDesemprego, valorSeguro, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
 });
