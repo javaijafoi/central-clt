@@ -4,6 +4,7 @@ Calculadoras trabalhistas brasileiras no navegador, com tabelas de 2026 e o pass
 
 **No ar:** https://clt.javaijafoi.dev
 
+- Cada calculadora tem a sua página estática indexável (`/ferias/`, `/rescisao/`...), gerada por `node tools/gerar-paginas.js` a partir do `index.html` (rode de novo ao mudar o `index.html`, o `calc.js` ou os textos do script). Também gera o `sitemap.xml`.
 - HTML + JavaScript puro, sem build e sem backend. Nada é enviado nem gravado.
 - `calc.js` é o motor (sem dependências, funciona no navegador e no Node). `node test/calc.test.js` roda os testes.
 - Base: INSS (Portaria Interministerial MPS/MF nº 13/2026), IRRF mensal com a redução da Lei 15.270/2025, Simples Nacional (LC 123/2006) e CLT.
