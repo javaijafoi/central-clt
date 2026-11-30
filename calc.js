@@ -29,7 +29,9 @@
     fgts: 0.08,
     anexoIII: [[180000, .06, 0], [360000, .112, 9360], [720000, .135, 17640], [1800000, .16, 35640], [3600000, .21, 125640], [4800000, .33, 648000]],
     anexoV: [[180000, .155, 0], [360000, .18, 4500], [720000, .195, 9900], [1800000, .205, 17100], [3600000, .23, 62100], [4800000, .305, 540000]],
-    meiAnual: 81000
+    meiAnual: 81000,
+    // Seguro-desemprego 2026 (reajuste INPC 3,90%, vigente desde 11/01/2026)
+    sdFaixa1: 2222.17, sdFaixa2: 3703.99, sdBase2: 1777.74, sdTeto: 2518.65
   };
 
   const r2 = (x) => { const s = x < 0 ? -1 : 1; return s * Math.round(Math.abs(x) * 100 + 1e-6) / 100; };
@@ -332,7 +334,7 @@
       if (saque) passos.push(L(tipo === 'acordo' ? 'Saque do FGTS (80%)' : 'Saque do FGTS', saque));
     }
     if (tipo === 'acordo') avisos.push('No acordo você NÃO tem direito ao seguro-desemprego, e o FGTS só libera 80% do saldo.');
-    if (tipo === 'sem_justa' || tipo === 'experiencia') avisos.push('Possível seguro-desemprego (não calculado aqui): confira regras e valores no gov.br.');
+    if (tipo === 'sem_justa' || tipo === 'experiencia') avisos.push('Você pode ter direito ao seguro-desemprego: calcule na aba Seguro-desemprego (prazo de 7 a 120 dias após a demissão).');
     if (tipo === 'sem_justa') avisos.push('A multa de 40% é paga pela empresa por fora do saldo e não entra no seu pagamento da rescisão.');
     avisos.push('A rescisão deve ser paga em até 10 dias corridos após o término do contrato (art. 477 §6º). Se você tem férias vencidas em dobro, horas extras ou outras verbas, o total muda.');
     const totalComFGTS = r2(liquido + (tipo === 'acordo' || tipo === 'sem_justa' || tipo === 'experiencia' ? saque : 0) + multa);
@@ -361,6 +363,43 @@
       passos: [L('Valor da hora normal', r2(hora), `${money(salario)} ÷ ${jornada} h`), L(`Horas extras 50% (${he50} h)`, v50, `${money(hora)} × 1,5`), L(`Horas extras 100% (${he100} h)`, v100, `${money(hora)} × 2`), L(`Adicional noturno 20% (${horasNoturnas} h)`, adNot, 'sobre as horas trabalhadas à noite (22h às 5h)'), L('DSR sobre extras', dsr, `(${money(he + adNot)} ÷ ${diasUteis} dias úteis) × ${domingosFeriados} domingos/feriados`), L('Bruto do mês', bruto), L('INSS', -s.inss), L('IRRF', -s.irrf), L('Líquido do mês', s.liquido)],
       avisos: ['Horas extras previstas em convenção coletiva podem pagar percentuais maiores que 50%.', 'A hora noturna é reduzida (52min30s); se a empresa não ajusta a jornada, o cálculo muda.'],
       liquido: s.liquido
+    };
+  }
+
+  /* ---------- Seguro-desemprego ---------- */
+  function valorSeguro(media) {
+    media = n(media);
+    let v;
+    if (media <= T.sdFaixa1) v = media * 0.8;
+    else if (media <= T.sdFaixa2) v = T.sdBase2 + (media - T.sdFaixa1) * 0.5;
+    else v = T.sdTeto;
+    return r2(Math.max(T.salarioMinimo, Math.min(v, T.sdTeto)));
+  }
+  function seguroDesemprego({ salario1, salario2, salario3, vez = 0, mesesCarencia = 0, meses36 = 0, motivo = 'sem_justa', demissao }) {
+    const sal = [n(salario1), n(salario2) || n(salario1), n(salario3) || n(salario1)];
+    const media = r2((sal[0] + sal[1] + sal[2]) / 3);
+    const valor = valorSeguro(media);
+    const vezN = Math.min(2, Math.max(0, Math.floor(n(vez))));
+    const exigidos = [12, 9, 6][vezN], janela = [18, 12, 6][vezN];
+    const motivos = [];
+    if (motivo !== 'sem_justa') motivos.push(motivo === 'acordo' ? 'No acordo (art. 484-A) não há direito ao seguro-desemprego.' : 'Só quem é demitido sem justa causa (ou por rescisão indireta) tem direito. Pedido de demissão e justa causa não dão direito.');
+    if (n(mesesCarencia) < exigidos) motivos.push(`Faltam meses de carteira: na ${['1ª', '2ª', '3ª ou mais'][vezN]} solicitação é preciso ter trabalhado ${exigidos} dos últimos ${janela} meses (você informou ${n(mesesCarencia)}).`);
+    const m = Math.floor(n(meses36));
+    let parcelas = m >= 24 ? 5 : m >= 12 ? 4 : m >= 6 && vezN >= 2 ? 3 : m >= 9 && vezN === 1 ? 3 : 0;
+    if (!parcelas && !motivos.length) motivos.push('Pelo tempo de trabalho informado, não há parcelas para esta solicitação.');
+    const elegivel = motivos.length === 0;
+    const passos = [L('Média dos 3 últimos salários', media, `(${money(sal[0])} + ${money(sal[1])} + ${money(sal[2])}) ÷ 3`)];
+    if (media <= T.sdFaixa1) passos.push(L('Faixa 1: 80% da média', r2(media * 0.8), `${money(media)} × 80%`));
+    else if (media <= T.sdFaixa2) passos.push(L('Faixa 2: R$ 1.777,74 + 50% do que passa de R$ 2.222,17', r2(T.sdBase2 + (media - T.sdFaixa1) * 0.5), `${money(T.sdBase2)} + ${money(media - T.sdFaixa1)} × 50%`));
+    else passos.push(L('Faixa 3: teto do benefício', T.sdTeto, `média acima de ${money(T.sdFaixa2)}`));
+    passos.push(L('Valor de cada parcela', valor, `nunca menos que o salário mínimo (${money(T.salarioMinimo)}) nem mais que o teto (${money(T.sdTeto)})`));
+    if (elegivel) passos.push(L(`Parcelas (${parcelas})`, r2(valor * parcelas), `${parcelas} × ${money(valor)}`));
+    const avisos = [...motivos];
+    if (demissao) { const d = D(demissao); avisos.push(`Prazo para pedir: de ${iso(addDays(d, 7)).split('-').reverse().join('/')} a ${iso(addDays(d, 120)).split('-').reverse().join('/')} (de 7 a 120 dias após a demissão), pelo app Carteira de Trabalho Digital, gov.br ou unidade do Sine.`); }
+    avisos.push('Não pode ter renda própria suficiente para se manter nem outro benefício da Previdência (exceto auxílio-acidente e pensão por morte). As regras finais são conferidas pelo Ministério do Trabalho; o valor é estimado.');
+    return {
+      resumo: elegivel ? [{ t: 'Valor de cada parcela', v: valor, destaque: true }, { t: 'Número de parcelas', v: parcelas, fmt: 'parcelas' }, { t: 'Total estimado', v: r2(valor * parcelas) }] : [{ t: 'Pelos dados informados, sem direito', v: 0, destaque: true }, { t: 'Valor da parcela se tivesse direito', v: valor }],
+      passos, avisos, valor, parcelas, elegivel, media
     };
   }
 
@@ -463,5 +502,5 @@
     };
   }
 
-  return { T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
+  return { T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, seguroDesemprego, valorSeguro, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
 });

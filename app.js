@@ -25,6 +25,7 @@
     ['Rescisão', 'A empresa tem até 10 dias corridos depois do fim do contrato para pagar a rescisão.'],
     ['Jornada', 'A hora extra paga no mínimo 50% a mais, e o descanso semanal remunerado (DSR) também entra no cálculo delas.'],
     ['Estabilidade', 'A gestante tem estabilidade desde a confirmação da gravidez até 5 meses depois do parto.'],
+    ['Seguro', 'Demitido sem justa causa? O prazo para pedir o seguro-desemprego é de 7 a 120 dias depois da demissão, e em 2026 a parcela vai de R$ 1.621,00 a R$ 2.518,65.'],
     ['Aposentadoria', 'O Tesouro Renda+ é um título do governo para quem quer uma renda mensal na aposentadoria. Dá para começar com poucos reais por mês. Veja na aba Aposentadoria.']
   ];
   let fi = Math.floor(Math.random() * FATOS.length);
@@ -65,6 +66,10 @@
       fields: [F.num('salario', 'Salário bruto (R$)', 2200), F.num('jornada', 'Horas mensais da jornada', 220, { hint: '220 h é a jornada de 44 h semanais.' }), F.num('he50', 'Horas extras a 50%', 10), F.num('he100', 'Horas extras a 100% (domingos e feriados)', 0), F.num('horasNoturnas', 'Horas noturnas (adicional de 20%)', 0), F.num('diasUteis', 'Dias úteis no mês (para o DSR)', 25), F.num('domingosFeriados', 'Domingos e feriados no mês', 5), dep],
       run: (v) => C.horasExtras(v)
     },
+    seguro: {
+      fields: [F.sel('motivo', 'Como foi o desligamento?', [['sem_justa', 'Demissão sem justa causa'], ['pedido', 'Pedi demissão'], ['justa', 'Justa causa'], ['acordo', 'Acordo empresa-empregado']], 'sem_justa'), F.date('demissao', 'Data da demissão', hoje), F.num('salario1', 'Último salário (R$)', 3500), F.num('salario2', 'Penúltimo salário (R$)', 3500), F.num('salario3', 'Antepenúltimo salário (R$)', 3500), F.sel('vez', 'Quantas vezes já recebeu seguro-desemprego?', [['0', 'Nenhuma (1ª vez)'], ['1', 'Uma vez (2ª vez)'], ['2', 'Duas ou mais vezes']], '0'), F.num('mesesCarencia', 'Meses de carteira no período de carência', 18, { step: 1, min: 0, max: 36, hint: '1ª vez: 12 dos últimos 18 meses. 2ª vez: 9 dos últimos 12. Depois: 6 dos últimos 6.' }), F.num('meses36', 'Meses de carteira nos últimos 36 meses', 24, { step: 1, min: 0, max: 36, hint: 'Define o número de parcelas: 4 com 12 meses ou mais, 5 com 24 meses ou mais.' })],
+      run: (v) => C.seguroDesemprego({ ...v, vez: +v.vez })
+    },
     aposentadoria: {
       fields: [F.num('aporte', 'Quanto guardar por mês (R$)', 400), F.num('anos', 'Quantos anos até começar a receber', 30, { step: 1, min: 1 }), F.num('taxaReal', 'Rendimento acima da inflação (% ao ano)', 6, { step: 0.1, hint: 'Hipótese sua. O Tesouro Renda+ paga IPCA + uma taxa que varia por vencimento (confira no site do Tesouro).' }), F.num('rendaDesejada', 'Renda mensal que você quer (R$, opcional)', 3000)],
       run: (v) => C.aposentadoria(v)
@@ -92,7 +97,7 @@
     const go = () => {
       let r;
       try { r = spec.run(read()); } catch (e) { out.innerHTML = `<div class="card bad">Confira os campos: ${esc(e.message)}</div>`; return; }
-      const val = (x) => (x.fmt === 'dias' ? `${x.v} dias` : money(x.v));
+      const val = (x) => (x.fmt === 'dias' ? `${x.v} dias` : x.fmt === 'parcelas' ? `${x.v} parcelas` : money(x.v));
       out.innerHTML = `<div class="s1"><div class="card res">${r.resumo.map((x) => `<div class="hl ${x.destaque ? 'big' : ''}"><span>${esc(x.t)}</span><b>${val(x)}</b>${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</div>`).join('')}</div>
       ${r.avisos.length ? `<div class="card aviso"><b>Atenção</b><ul>${r.avisos.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</div>
       <details class="card" open><summary>Passo a passo da conta</summary><table class="steps">${r.passos.map((p) => `<tr><td>${esc(p.t)}${p.nota ? `<small>${esc(p.nota)}</small>` : ''}</td><td class="n ${p.v < 0 ? 'neg' : ''}">${p.v === null || p.v === undefined ? '' : money(p.v)}</td></tr>`).join('')}</table></details>
