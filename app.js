@@ -109,177 +109,102 @@
   Object.keys(tools).forEach(renderForm);
 
 
-  /* ---------- Gerador de escalas (básico e avançado) ---------- */
+  /* ---------- Sair da 6x1: escala da equipe (básico e avançado) ---------- */
   (function escalas() {
-    const form = $('#esc-form'), out = $('#esc-out'), lei = $('#esc-lei');
-    const prox = new Date(); prox.setUTCDate(prox.getUTCDate() + ((8 - prox.getUTCDay()) % 7 || 7));
-    const opts = Object.entries(C.MODELOS).map(([k, m]) => `<option value="${k}">${esc(m.nome)}</option>`).join('');
-    const num = (id, l, v, extra = '', cls = '') => `<div class="${cls}"><label for="${id}">${l}</label><input type="number" inputmode="decimal" id="${id}" value="${v}" step="1" min="0" ${extra}></div>`;
-    const NEG = { 'seg-sex': [5, 10, 'Segunda a sexta, 10 horas por dia'], 'seg-sab': [6, 10, 'Segunda a sábado, 10 horas por dia'], 'todos12': [7, 12, 'Todos os dias, 12 horas por dia'], 'todos24': [7, 24, 'Todos os dias, 24 horas por dia'] };
-    let modo = 'basico', reg = C.limiteSemanal(hoje > '2026-12-16' ? hoje : '2026-12-16');
+    const form = $('#esc-form'), out = $('#esc-out'), raiz = $('#t-escalas');
+    const reg = C.limiteSemanal(hoje > '2026-12-16' ? hoje : '2026-12-16');
+    const seg = new Date(); seg.setUTCDate(seg.getUTCDate() + ((8 - seg.getUTCDay()) % 7 || 7));
+    const H = (dias, h) => [0, 1, 2, 3, 4, 5, 6].map((i) => (dias.includes(i) ? h : 0));
+    const NEG = {
+      loja: ['Loja (segunda a sábado, 10 h por dia)', H([0, 1, 2, 3, 4, 5], 10), 'comercio', '09:00'],
+      shopping: ['Shopping ou loja de rua (todos os dias, 12 h)', H([0, 1, 2, 3, 4, 5, 6], 12), 'comercio', '10:00'],
+      restaurante: ['Restaurante ou bar (todos os dias, 12 h)', H([0, 1, 2, 3, 4, 5, 6], 12), 'comercio', '11:00'],
+      mercado: ['Mercado ou farmácia (todos os dias, 14 h)', H([0, 1, 2, 3, 4, 5, 6], 14), 'comercio', '07:00'],
+      academia: ['Academia (todos os dias, 16 h)', H([0, 1, 2, 3, 4, 5, 6], 16), 'comercio', '06:00'],
+      escritorio: ['Escritório ou indústria (segunda a sexta, 9 h)', H([0, 1, 2, 3, 4], 9), 'outros', '08:00'],
+      h24: ['24 horas (portaria, vigilância, hospital)', H([0, 1, 2, 3, 4, 5, 6], 24), 'outros', '00:00']
+    };
+    const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    let modo = 'basico', dest = '5x2', ver = 'form';
+    const val = (id) => $('#' + id, raiz);
+    const hhmmMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+    const linhas = () => DIAS.map((d, i) => `<div class="dia" data-d="${i}"><label class="chk"><input type="checkbox" id="d-on-${i}"> <span>${d}</span></label><input type="time" id="d-a-${i}" aria-label="${d}: abre"><span class="as">às</span><input type="time" id="d-f-${i}" aria-label="${d}: fecha"></div>`).join('');
+    form.innerHTML = `<h3>Sua equipe</h3>
+      <p class="de">Hoje: <b>6x1</b> (6 dias de trabalho, 1 de folga)</p>
+      <label>Quero migrar para</label>
+      <div class="destb" role="group" aria-label="Escala de destino"><button type="button" data-dest="5x2" aria-pressed="true">5x2<small>5 dias de trabalho, 2 de folga</small></button><button type="button" data-dest="12x36" aria-pressed="false">12x36<small>12 horas de trabalho, 36 de descanso</small></button></div>
+      <label for="e-atual">Quantas pessoas você tem hoje?</label><input type="number" inputmode="numeric" id="e-atual" value="4" min="0" step="1">
+      <div class="bas"><label for="e-neg">Como o negócio funciona?</label><select id="e-neg">${Object.entries(NEG).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>
+      <div class="adv"><label>Horário de cada dia</label><div class="dias">${linhas()}</div><label for="e-setor">Tipo de negócio</label><select id="e-setor"><option value="comercio">Comércio</option><option value="outros">Indústria, serviços e outros</option></select></div>
+      <label for="e-pos">Quantas pessoas ao mesmo tempo?</label><input type="number" inputmode="numeric" id="e-pos" value="1" min="1" step="1">
+      <div class="acoes"><button type="button" id="e-gerar">Gerar escala</button><button type="button" class="sec" id="e-limpa">Limpar</button></div>`;
     form.dataset.modo = modo;
-    const so6 = [['6x1', '6x1 (6 dias de trabalho, 1 de folga)'], ['6x2', '6x2 (6 dias de trabalho, 2 de folga)'], ['5x1', '5x1 (5 dias de trabalho, 1 de folga)']];
-    form.innerHTML = `<div class="bas"><h3>Sua migração</h3>
-      <label for="e-hoje">Hoje a equipe trabalha em</label><select id="e-hoje">${so6.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
-      <label for="e-para">Quero migrar para</label><select id="e-para"><option value="5x2">5x2 (5 dias de trabalho, 2 de folga)</option><option value="12x36">12x36 (12 horas de trabalho, 36 de descanso)</option></select>
-      <label for="e-sal">Salário mensal de cada pessoa (R$)</label><input type="number" inputmode="decimal" id="e-sal" value="2500" step="50" min="0"><small>Só para estimar o custo da equipe. Não conta encargos.</small></div>
-      <div class="adv"><h3>Sua escala</h3>
-      <label for="e-mod">Qual escala?</label><select id="e-mod">${opts}<option value="custom" id="e-custom" hidden>Personalizada</option></select></div>
-      <label for="e-setor">Tipo de negócio</label><select id="e-setor"><option value="comercio">Comércio</option><option value="outros">Indústria, serviços e outros</option></select>
-      <div class="adv"><h3>Detalhes da escala</h3>
-      <label for="e-trab">Dias seguidos de trabalho</label><input type="number" inputmode="numeric" id="e-trab" value="5" step="1" min="1" max="14">
-      <label for="e-folga">Dias seguidos de folga</label><input type="number" inputmode="numeric" id="e-folga" value="2" step="1" min="0" max="14">
-      <label for="e-horas">Horas trabalhadas por dia</label><input type="number" inputmode="decimal" id="e-horas" value="8.4" step="0.05" min="1" max="24"><small id="e-horas-dica"></small>
-      ${num('e-int', 'Intervalo para refeição (minutos)', 60)}
-      <label for="e-ini">Horário de entrada</label><input type="time" id="e-ini" value="08:00">
-      <label for="e-data">Primeiro dia do calendário</label><input type="date" id="e-data" value="${prox.toISOString().slice(0, 10)}"></div>
-      <h3>Sua equipe</h3>
-      <div class="bas"><label for="e-neg">Como o negócio funciona?</label><select id="e-neg">${Object.entries(NEG).map(([k, v]) => `<option value="${k}" ${k === 'todos12' ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></div>
-      <div class="adv"><label for="e-dias">Dias de funcionamento por semana</label><select id="e-dias"><option value="5">5 (segunda a sexta)</option><option value="6">6 (segunda a sábado)</option><option value="7" selected>7 (todos os dias)</option></select>
-      <label for="e-hf">Horas de funcionamento por dia</label><input type="number" inputmode="decimal" id="e-hf" value="12" step="0.5" min="1" max="24"></div>
-      ${num('e-pos', 'Pessoas trabalhando ao mesmo tempo', 1, 'min="1"')}${num('e-atual', 'Pessoas que você tem hoje', 4, 'min="0"')}
-      <div class="adv"><label for="e-abs">Faltas e atestados (% do tempo)</label><input type="number" inputmode="decimal" id="e-abs" value="5" step="0.5" min="0" max="50"><small>As férias (30 dias por ano) já entram na conta.</small>
-      <h3>Migrar para outra escala</h3>
-      <label for="e-dest">Escala de destino</label><select id="e-dest"><option value="">Não simular</option>${opts}</select></div>`;
-    const g = (id) => $('#' + id, form);
-    const neg = () => (modo === 'basico' ? NEG[g('e-neg').value] : [g('e-dias').value, g('e-hf').value]);
-    function preenche() {
-      const k = g('e-mod').value, m = C.MODELOS[k]; if (!m) return;
-      g('e-trab').value = m.trab; g('e-folga').value = m.folga; g('e-horas').value = +C.horasPara(k, reg).toFixed(3); g('e-int').value = m.intervalo; g('e-ini').value = m.inicio;
-      const dica = k === '12x36' || k === '4x2' ? '' : `Ajustado para fechar ${reg} horas por semana.`; g('e-horas-dica').textContent = dica;
+    function carregaDia(k) { const v = NEG[k], ini = hhmmMin(v[3]); v[1].forEach((h, i) => { val(`d-on-${i}`).checked = h > 0; const f = (ini + h * 60) % 1440; val(`d-a-${i}`).value = v[3]; val(`d-f-${i}`).value = `${String(Math.floor(f / 60)).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`; }); val('e-setor').value = v[2]; }
+    carregaDia('loja');
+    function horasDia() {
+      if (modo === 'basico') return NEG[val('e-neg').value][1].slice();
+      return DIAS.map((_, i) => { if (!val(`d-on-${i}`).checked) return 0; let h = (hhmmMin(val(`d-f-${i}`).value) - hhmmMin(val(`d-a-${i}`).value)) / 60; if (h <= 0) h += 24; return Math.round(h * 4) / 4; });
     }
-    const sync = () => { const v = NEG[g('e-neg').value]; g('e-dias').value = v[0]; g('e-hf').value = v[1]; };
-    g('e-mod').addEventListener('change', () => { preenche(); run(); });
-    g('e-neg').addEventListener('change', () => { sync(); run(); });
-    ['e-trab', 'e-folga', 'e-horas', 'e-int'].forEach((id) => g(id).addEventListener('input', () => { g('e-mod').value = 'custom'; }));
-    // modo básico / avançado
+    const setor = () => (modo === 'basico' ? NEG[val('e-neg').value][2] : val('e-setor').value);
+    function setDest(d) { dest = d; $$('button[data-dest]', form).forEach((b) => b.setAttribute('aria-pressed', b.dataset.dest === d)); }
+    $$('button[data-dest]', form).forEach((b) => b.addEventListener('click', () => setDest(b.dataset.dest)));
     function setModo(m) {
-      modo = m; form.dataset.modo = m; g('e-custom').hidden = m === 'basico';
-      $$('[data-modo]', $('#t-escalas')).forEach((b) => { if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', b.dataset.modo === m); });
-      if (m === 'basico' && g('e-mod').value === 'custom') g('e-mod').value = '5x2';
-      if (m === 'basico') { sync(); preenche(); }
-      run();
+      if (m === 'avancado' && modo === 'basico') carregaDia(val('e-neg').value);
+      modo = m; form.dataset.modo = m;
+      $$('button[data-modo]', raiz).forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === m));
+      mostra('form');
     }
-    $$('button[data-modo]', $('#t-escalas')).forEach((b) => b.addEventListener('click', () => setModo(b.dataset.modo)));
-    // regra: 44, 42 ou 40 horas
-    function setReg(r) {
-      reg = r; $$('button[data-reg]', lei).forEach((b) => b.setAttribute('aria-pressed', +b.dataset.reg === r));
-      if (g('e-mod').value !== 'custom') preenche(); run();
+    $$('button[data-modo]', raiz).forEach((b) => b.addEventListener('click', () => setModo(b.dataset.modo)));
+    function mostra(v) { ver = v; form.hidden = v !== 'form'; out.hidden = v !== 'out'; if (v === 'form') out.innerHTML = ''; }
+    $('#e-limpa', form).addEventListener('click', () => { setDest('5x2'); val('e-atual').value = 4; val('e-pos').value = 1; val('e-neg').value = 'loja'; carregaDia('loja'); mostra('form'); });
+    const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+    const hm = C.hm;
+    function grade(pl) {
+      const cab = DIAS.concat(DIAS).map((d, i) => `<span class="gh ${i % 7 === 6 ? 'dom' : ''}">${d[0]}</span>`).join('');
+      const rows = pl.grade.map((g, i) => `<span class="gn">Pessoa ${i + 1}</span>${g.map((w, d) => `<span class="gc ${w ? 't' : 'f'} ${d % 7 === 6 ? 'dom' : ''}" title="${DIAS[d % 7]}: ${w ? 'trabalha' : 'folga'}"></span>`).join('')}`).join('');
+      const cob = pl.cov.map((c, d) => `<span class="gc n ${c < pl.need[d] ? 'ruim' : ''}">${pl.need[d] ? c : '-'}</span>`).join('');
+      return `<div class="grade"><span></span>${cab}${rows}<span class="gn">Por dia</span>${cob}</div><p class="small">Azul trabalha, bege folga. A grade vale para 2 semanas e se repete. "Por dia" mostra quantas pessoas trabalham em cada dia.</p>`;
     }
-    $$('button[data-reg]', lei).forEach((b) => b.addEventListener('click', () => setReg(+b.dataset.reg)));
-    const DW = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-    const lab = { ok: 'OK', atencao: 'ATENÇÃO', erro: 'FORA DA LEI', info: 'AVISO' };
-    const money2 = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
-    const fmtd = (s) => s.split('-').reverse().join('/');
-    function calendario(a, dias) {
-      const pad = (a.dias[0].dow + 6) % 7;
-      let h = DW.map((d) => `<div class="dw"><span class="l">${d}</span><span class="s">${d[0]}</span></div>`).join('') + '<div></div>'.repeat(pad);
-      for (const x of a.dias.slice(0, dias)) {
-        const d = x.data.split('-')[2];
-        h += `<div class="c ${x.trabalha ? 't' : 'f'} ${x.dow === 0 ? 'dom' : ''}" title="${x.data}"><b>${d}</b><small>${x.trabalha ? a.inicio : 'folga'}</small></div>`;
-      }
-      return `<div class="cal">${h}</div><div class="leg small"><span><i style="background:var(--azul)"></i>trabalho (entrada ${a.inicio}, saída ${a.fim})</span><span><i style="background:var(--areia)"></i>folga</span><span><i style="background:var(--ouro)"></i>faixa dourada: domingo</span></div>`;
+    function gera() {
+      const atual = Math.max(0, Math.round(parseFloat(val('e-atual').value) || 0)), postos = Math.max(1, Math.round(parseFloat(val('e-pos').value) || 1));
+      const hd = horasDia();
+      if (!hd.some((h) => h > 0)) { alert_('Marque pelo menos um dia de funcionamento.'); return; }
+      const p = { destino: dest, horasDia: hd, postos, setor: setor(), atual, absenteismo: 5, limite: reg };
+      const r = C.caminhosMigracao(p), pl = r.base;
+      const m = C.MODELOS[dest], B = C.analisaEscala({ trab: m.trab, folga: m.folga, horas: pl.horas, intervalo: m.intervalo, inicio: m.inicio, setor: p.setor, dataInicio: seg.toISOString().slice(0, 10), limite: reg });
+      const probs = B.checks.filter((c) => c.nivel === 'erro');
+      const falta = r.falta;
+      const msg = falta > 0 ? `Faltam ${plural(falta, 'pessoa', 'pessoas')}` : r.sobra > 0 ? `Sobram ${plural(r.sobra, 'pessoa', 'pessoas')}` : 'Equipe na medida';
+      const lab = { ok: 'OK', atencao: 'ATENÇÃO', erro: 'FORA DA LEI', info: 'AVISO' };
+      const lista = (cs) => cs.map((c) => `<div class="chk-i"><span class="b ${c.nivel}">${lab[c.nivel]}</span><div><b>${esc(c.t)}</b><p>${esc(c.nota)}</p><small>${esc(c.base)}</small></div></div>`).join('');
+      const nomeNeg = modo === 'basico' ? NEG[val('e-neg').value][0].split(' (')[0] : 'Horário próprio';
+      out.innerHTML = `<div class="card resumo"><span><b>6x1 → ${dest}</b> · ${plural(atual, 'pessoa', 'pessoas')} · ${esc(nomeNeg)} · ${plural(postos, 'por vez', 'por vez')}</span><span class="acoes"><button type="button" id="o-refaz">Refazer</button><button type="button" class="sec" id="o-limpa">Limpar</button></span></div>
+        <div class="card verdict ${falta > 0 ? 'atencao' : 'ok'}"><span class="vt">${falta > 0 ? 'FALTA GENTE' : 'EQUIPE OK'}</span>
+          <div class="grande"><b>${pl.comReserva}</b><span>pessoas na ${dest}</span></div>
+          <p class="linha">Você tem ${atual}. <b>${msg}.</b></p>
+          <p class="mini">${pl.minimo} para cobrir a semana, mais ${pl.comReserva - pl.minimo} para férias e faltas.</p>
+          <details class="expl"><summary>Como contamos</summary><p>Cada dia aberto precisa de turnos de ${hm(pl.horas)} (${dest}) para cobrir as horas de funcionamento, vezes as pessoas ao mesmo tempo. As folgas são distribuídas para cobrir todos os dias. Somamos 30 dias de férias por ano e 5% de faltas.</p></details></div>
+        ${falta > 0 ? `<div class="card"><h3>${r.caminhos.length > 1 ? 'Caminhos possíveis' : 'Caminho'}</h3><div class="cams">${r.caminhos.map((c, i) => `<div class="cam ${c.cabe ? '' : 'parcial'}"><span class="num">${i + 1}</span><div><b>${esc(c.titulo)}</b><small>${esc(c.nota)}${c.cabe ? '' : ' Ainda não resolve.'}</small></div></div>`).join('')}</div></div>` : ''}
+        <div class="card"><h3>Escala da equipe</h3><div class="fatos"><div><span>por dia</span><b>${hm(pl.horas)}</b></div><div><span>por semana</span><b>${hm(B.horasSemana)}</b></div><div><span>folgas por semana</span><b>${String(B.folgasSemana).replace('.', ',')}</b></div></div>${grade(pl)}</div>
+        <details class="card expl"><summary>Como fazer a mudança</summary><ol class="passos">
+          <li>Veja a convenção coletiva da categoria: ela pode ter regra própria.</li>
+          <li>${dest === '12x36' ? 'A 12x36 exige acordo escrito (individual ou coletivo), art. 59-A da CLT.' : 'Combine por escrito com cada pessoa, sem prejuízo (art. 468 da CLT).'}</li>
+          <li>Não reduza o salário: a lei nova mantém o mesmo salário com menos horas.</li>
+          <li>Contrate antes da data da virada, se faltar gente.</li>
+          <li>Entre a última jornada da 6x1 e a primeira da nova, dê pelo menos 35 horas de descanso.</li>
+          <li>Garanta 2 folgas por semana, uma preferencialmente no domingo${p.setor === 'comercio' ? ' (comércio: domingo de folga pelo menos 1 vez a cada 3 semanas)' : ''}.</li></ol></details>
+        <details class="card expl"><summary>A lei está cumprida?</summary>${probs.length ? lista(probs) : '<p>Sim: a escala escolhida respeita a regra de ' + reg + ' horas.</p>'}<p class="small">Veja todos os pontos no cabeçalho "Nova lei".</p>${lista(B.checks)}</details>
+        <p class="small estim">Estimativa de apoio ao planejamento. Não substitui seu contador, advogado ou a convenção coletiva.</p>`;
+      mostra('out');
+      $('#o-refaz').addEventListener('click', () => mostra('form'));
+      $('#o-limpa').addEventListener('click', () => { $('#e-limpa', form).click(); });
+      out.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
-    const lista = (checks) => checks.map((c) => `<div class="chk-i"><span class="b ${c.nivel}">${lab[c.nivel]}</span><div><b>${esc(c.t)}</b><p>${esc(c.nota)}</p><small>${esc(c.base)}</small></div></div>`).join('');
-
-    const brl = (x) => C.money(x);
-    function migra(v) {
-      const kA = g('e-hoje').value, kB = g('e-para').value, mA = C.MODELOS[kA], mB = C.MODELOS[kB];
-      const setor = g('e-setor').value, dataInicio = prox.toISOString().slice(0, 10), sal = v('e-sal');
-      const baseA = { trab: mA.trab, folga: mA.folga, horas: C.horasPara(kA, 44), intervalo: mA.intervalo, inicio: mA.inicio, setor, dataInicio, limite: 44 };
-      const baseB = { trab: mB.trab, folga: mB.folga, horas: C.horasPara(kB, reg), intervalo: mB.intervalo, inicio: mB.inicio, setor, dataInicio, limite: reg };
-      const nf = neg();
-      const func = { diasFunc: +nf[0], horasFuncDia: +nf[1], postos: v('e-pos'), absenteismo: 5, atual: v('e-atual') };
-      const c = C.comparaEscalas(baseA, baseB, func), A = c.A, B = c.B, dA = c.dA, dB = c.dB;
-      const hojeNova = C.analisaEscala({ ...baseA, limite: Math.min(reg, 42) });
-      const cls = B.erros ? 'erro' : B.atencoes ? 'atencao' : 'ok';
-      const sit = B.erros ? `${kB} NÃO cumpre a regra de ${reg} horas` : `${kA} → ${kB}: a nova escala cumpre a regra de ${reg} horas`;
-      const dif = dB.comReserva - dA.comReserva;
-      const contr = dB.contratar > 0 ? `Contratar ${dB.contratar} ${dB.contratar > 1 ? 'pessoas' : 'pessoa'}` : dB.sobram > 0 ? `Sobram ${dB.sobram} ${dB.sobram > 1 ? 'pessoas' : 'pessoa'}` : 'Equipe na medida';
-      const row = (t, x, y, fmt = (z) => z, pior = 1) => { const dlt = y - x; const cl = Math.abs(dlt) < 0.005 ? '' : (dlt * pior > 0 ? 'up' : 'down'); return `<tr><td>${t}</td><td>${fmt(x)}</td><td class="${cl}">${fmt(y)}</td></tr>`; };
-      const divA = 220, divB = C.divisorHora(reg);
-      const custo = sal > 0 ? `${row('Custo mensal da equipe (salários)', dA.comReserva * sal, dB.comReserva * sal, brl)}${row('Valor da hora, mantendo o salário', sal / divA, sal / divB, brl, -1)}` : '';
-      const step = [];
-      step.push(`<b>Veja a convenção ou o acordo coletivo da categoria.</b> Se houver cláusula de jornada, ela manda. Segundo a liminar do STF (12/11/2026), cláusulas incompatíveis com a nova jornada perdem efeito em 16/12/2026, com 90 dias para renegociar. Procure o sindicato.`);
-      step.push(kB === '12x36' ? `<b>12x36 exige acordo escrito.</b> Pode ser acordo individual escrito, convenção ou acordo coletivo (CLT art. 59-A). Sem o papel, a jornada de 12 horas é irregular. A remuneração mensal já inclui o descanso semanal e os feriados.` : `<b>Combine a mudança por escrito com cada pessoa.</b> Mudar a escala é alteração do contrato: precisa de acordo, sem prejuízo ao empregado (CLT art. 468). A 5x2 de 42 horas dá ${C.hm(B.horas)} por dia, o que a liminar do STF permite até 15/12/2027 sem hora extra sobre os 24 minutos acima de 8 horas.`);
-      step.push(`<b>Não reduza o salário.</b> A EC 141 garante a redução da jornada sem corte de salário. Mantendo o salário, o valor da hora sobe (divisor de ${divA} para ${divB}).`);
-      if (dB.contratar > 0) step.push(`<b>Contrate antes da virada.</b> A nova escala pede ${dB.comReserva} pessoa${dB.comReserva > 1 ? 's' : ''} (${dif > 0 ? `${dif} a mais que hoje` : 'o mesmo número de hoje'}), e você tem ${func.atual}. Faltam ${dB.contratar}.`);
-      step.push(`<b>Escolha a data da virada e garanta a folga.</b> Entre a última jornada da escala antiga e a primeira da nova deve haver pelo menos 35 horas seguidas de descanso. Acerte por escrito a data de início, o banco de horas e as folgas pendentes.`);
-      step.push(`<b>Dois dias de descanso por semana, um preferencialmente no domingo.</b> ${setor === 'comercio' ? 'No comércio, a folga deve cair no domingo pelo menos 1 vez a cada 3 semanas (Lei 10.101/2000). ' : ''}Cada folga tem pelo menos 24 horas seguidas, e empregadas que trabalham aos domingos têm revezamento quinzenal.`);
-      step.push(`<b>Guarde o registro.</b> Adendo ao contrato assinado, escala afixada, controle de ponto e comunicação ao sindicato quando a convenção pedir.`);
-      let html = `<div class="s1"><div class="card verdict ${cls}"><span class="vt">${B.erros ? 'FORA DA LEI' : B.atencoes ? 'COM RESSALVAS' : 'DENTRO DA LEI'}</span><h3>${esc(sit)}</h3>
-        <div class="fatos"><div><span>por dia</span><b>${C.hm(B.horas)}</b></div><div><span>por semana</span><b>${C.hm(B.horasSemana)}</b></div><div><span>folgas por semana</span><b>${money2(B.folgasSemana)}</b></div><div><span>limite da lei</span><b>${reg} h</b></div></div>
-        ${hojeNova.erros ? `<p class="dica"><b>Por que migrar:</b> a escala de hoje (${kA}) tem ${money2(A.folgasSemana)} folga por semana e deixa de cumprir a lei a partir de 16/12/2026.</p>` : ''}
-        ${B.checks.filter((x) => x.nivel !== 'ok').length ? `<div class="probs">${lista(B.checks.filter((x) => x.nivel !== 'ok').sort((x, y) => ({ erro: 0, atencao: 1, info: 2 }[x.nivel] - { erro: 0, atencao: 1, info: 2 }[y.nivel])))}</div>` : ''}</div>
-        <div class="card res"><div class="hl big"><span>Pessoas que você vai precisar</span><b>${dB.comReserva}</b><small>Hoje na ${kA}: ${dA.comReserva}. ${dB.minimo} no mínimo, mais ${money2(dB.reservaPct)}% para férias e faltas.</small></div>
-        <div class="hl"><span>Você tem ${func.atual}</span><b>${contr}</b></div></div></div>
-        <div class="card c2"><b>Antes e depois</b><table class="cmp"><tr><th></th><th>Hoje (${kA})</th><th>Depois (${kB})</th></tr>
-        ${row('Horas por dia', A.horas, B.horas, C.hm, 0)}${row('Horas por semana (média)', A.horasSemana, B.horasSemana, C.hm)}${row('Folgas por semana', A.folgasSemana, B.folgasSemana, money2, -1)}${row('Dias trabalhados por mês', A.diasMes, B.diasMes, money2, 0)}${row('Domingos trabalhados em 12', A.domTrab, B.domTrab)}${row('Descanso entre jornadas', A.minDescanso, B.minDescanso, C.hm, -1)}${row('Pessoas necessárias', dA.comReserva, dB.comReserva)}${custo}</table></div>
-        <div class="card c2"><b>Como fica a escala em ${kB}</b>${calendario(B, 28)}</div>
-        <div class="card c2 guia"><b>Passo a passo da transição</b><ol class="passos">${step.map((x) => `<li>${x}</li>`).join('')}</ol></div>
-        <details class="card c2"><summary>Ver todas as checagens da lei (${kB})</summary>${lista(B.checks)}</details>
-        <div class="card c2"><b>Quer montar ou conferir outra escala?</b><p>O modo Avançado deixa configurar horário, intervalo, escala personalizada e faltas.</p><button class="sec" type="button" id="esc-vai-adv">Abrir modo avançado</button></div>
-        <p class="small estim">Ferramenta de apoio ao planejamento, não substitui a análise do seu advogado ou contador nem a convenção coletiva da categoria, que pode ter regras próprias.</p>`;
-      out.innerHTML = html;
-      $('#esc-vai-adv').addEventListener('click', () => setModo('avancado'));
-    }
-    function run() {
-      const v = (id) => parseFloat(g(id).value) || 0;
-      if (modo === 'basico') { migra(v); return; }
-      const k = g('e-mod').value, basico = false;
-      const m = C.MODELOS[k];
-      const base = basico && m
-        ? { trab: m.trab, folga: m.folga, horas: C.horasPara(k, reg), intervalo: m.intervalo, inicio: m.inicio, setor: g('e-setor').value, dataInicio: prox.toISOString().slice(0, 10), limite: reg }
-        : { trab: v('e-trab'), folga: v('e-folga'), horas: v('e-horas'), intervalo: v('e-int'), inicio: g('e-ini').value, setor: g('e-setor').value, dataInicio: g('e-data').value || undefined, limite: reg };
-      const nf = neg();
-      const func = { diasFunc: +nf[0], horasFuncDia: +nf[1], postos: v('e-pos'), absenteismo: basico ? 5 : v('e-abs'), atual: v('e-atual') };
-      if (base.trab < 1 || base.horas <= 0) { out.innerHTML = '<div class="card">Preencha os dias de trabalho e as horas por dia.</div>'; return; }
-      const a = C.analisaEscala(base), d = C.dimensionaEquipe({ ...base, ...func });
-      const nome = m && basico ? m.nome.split(' (')[0] : `${a.trab}x${a.folga}`;
-      const cls = a.erros ? 'erro' : a.atencoes ? 'atencao' : 'ok';
-      const regTxt = `${reg} horas`;
-      const sit = a.erros ? `${nome} NÃO cumpre a regra de ${regTxt}` : a.atencoes ? `${nome} cumpre, com ressalvas` : `${nome} cumpre a regra de ${regTxt}`;
-      const contr = d.contratar > 0 ? `Contratar ${d.contratar} ${d.contratar > 1 ? 'pessoas' : 'pessoa'}` : d.sobram > 0 ? `Sobram ${d.sobram} ${d.sobram > 1 ? 'pessoas' : 'pessoa'}` : 'Equipe na medida';
-      const regLabel = reg === 44 ? 'regra de hoje (até 15/12/2026)' : reg === 42 ? 'regra de 16/12/2026' : 'regra de 16/12/2027';
-      const fatos = `<div class="fatos"><div><span>por dia</span><b>${C.hm(a.horas)}</b></div><div><span>por semana</span><b>${C.hm(a.horasSemana)}</b></div><div><span>folgas por semana</span><b>${money2(a.folgasSemana)}</b></div><div><span>limite da lei</span><b>${reg} h</b></div></div>`;
-      const ordem = { erro: 0, atencao: 1, info: 2 }, probs = a.checks.filter((c) => c.nivel !== 'ok').sort((x, y) => ordem[x.nivel] - ordem[y.nivel]);
-      const sug = a.erros ? `<p class="dica"><b>Escalas que cumprem a regra de ${regTxt}:</b> ${['5x2', '6x2', '12x36'].filter((q) => { const mm = C.MODELOS[q]; return C.analisaEscala({ ...mm, horas: C.horasPara(q, reg), limite: reg, setor: base.setor }).erros === 0; }).join(', ') || 'nenhuma desta lista'}. Troque no campo "Qual escala?".</p>` : '';
-      let html;
-      if (basico) {
-        html = `<div class="s1"><div class="card verdict ${cls}"><span class="vt">${a.erros ? 'FORA DA LEI' : a.atencoes ? 'COM RESSALVAS' : 'DENTRO DA LEI'}</span><h3>${esc(sit)}</h3>${fatos}${sug}
-          ${probs.length ? `<div class="probs">${lista(probs)}</div>` : '<p>Nenhum problema encontrado nesta escala.</p>'}</div>
-          <div class="card res"><div class="hl big"><span>Pessoas que você precisa</span><b>${d.comReserva}</b><small>${d.minimo} no mínimo, mais ${money2(d.reservaPct)}% para férias e faltas. Cada dia precisa de ${d.porDia} (${d.turnos} turno${d.turnos > 1 ? 's' : ''} × ${func.postos || 1}).</small></div>
-          <div class="hl"><span>Você tem ${func.atual}</span><b>${contr}</b></div></div></div>
-          <div class="card c2"><b>Calendário de 4 semanas</b>${calendario(a, 28)}</div>
-          <details class="card c2"><summary>Ver todas as checagens da lei</summary>${lista(a.checks)}</details>
-          <div class="card c2 guia"><b>Precisa de mais?</b><p>Horário de entrada, intervalo, escala personalizada, faltas e migração de uma escala para outra estão no modo Avançado.</p><button class="sec" type="button" id="esc-vai-adv">Abrir modo avançado</button></div>`;
-      } else {
-        html = `<div class="s1"><div class="card verdict ${cls}"><span class="vt">${a.erros ? 'FORA DA LEI' : a.atencoes ? 'COM RESSALVAS' : 'DENTRO DA LEI'}</span><h3>${esc(sit)}</h3>${fatos}${sug}</div>
-          <div class="card res">
-          <div class="hl"><span>Pessoas para cobrir o funcionamento</span><b>${d.comReserva}</b><small>${d.minimo} no mínimo, mais ${money2(d.reservaPct)}% para férias e faltas. Cada dia precisa de ${d.porDia} (${d.turnos} turno${d.turnos > 1 ? 's' : ''} × ${func.postos || 1}).</small></div>
-          <div class="hl"><span>Você tem ${func.atual}</span><b>${contr}</b></div>
-          <div class="hl"><span>Por mês (média)</span><b>${money2(a.diasMes)} dias trabalhados</b><small>${money2(a.folgasMes)} folgas · ${a.domTrab} domingos trabalhados em 12</small></div></div>
-          <div class="card"><b>Checagem da lei</b>${lista(a.checks)}</div></div>
-          <div class="card c2"><b>Calendário: ${fmtd(a.dias[0].data)} a ${fmtd(a.dias[55].data)}</b>${calendario(a, 56)}</div>`;
-        const dest = g('e-dest').value;
-        if (dest) {
-          const mm = C.MODELOS[dest], bB = { ...base, trab: mm.trab, folga: mm.folga, horas: C.horasPara(dest, reg), intervalo: mm.intervalo, inicio: mm.inicio };
-          const c = C.comparaEscalas(base, bB, func), A = c.A, B = c.B;
-          const row = (t, x, y, fmt = (z) => z, pior = 1) => { const dlt = y - x; const cl = Math.abs(dlt) < 0.005 ? '' : (dlt * pior > 0 ? 'up' : 'down'); return `<tr><td>${t}</td><td>${fmt(x)}</td><td class="${cl}">${fmt(y)}</td></tr>`; };
-          html += `<div class="card c2"><b>Migração: ${esc(mm.nome)}</b><table class="cmp"><tr><th></th><th>Hoje</th><th>Destino</th></tr>
-            ${row('Horas por dia', A.horas, B.horas, C.hm, 0)}${row('Horas por semana (média)', A.horasSemana, B.horasSemana, C.hm)}${row('Folgas por semana', A.folgasSemana, B.folgasSemana, money2, -1)}${row('Dias trabalhados por mês', A.diasMes, B.diasMes, money2, 0)}${row('Folgas por mês', A.folgasMes, B.folgasMes, money2, -1)}${row('Domingos trabalhados em 12', A.domTrab, B.domTrab)}${row('Descanso entre jornadas', A.minDescanso, B.minDescanso, C.hm, -1)}${row('Pontos fora da lei', A.erros, B.erros)}${row('Pessoas necessárias', c.dA.comReserva, c.dB.comReserva)}
-            <tr><td>Contratar</td><td>${c.dA.contratar}</td><td class="${c.dB.contratar > c.dA.contratar ? 'up' : ''}">${c.dB.contratar}</td></tr></table>
-            <ul>${c.notas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-            ${B.erros ? `<p class="badt">A escala de destino, do jeito que está, tem ${B.erros} ponto(s) fora da lei: ${B.checks.filter((q) => q.nivel === 'erro').map((q) => esc(q.t)).join('; ')}.</p>` : ''}</div>`;
-        }
-      }
-      html += '<p class="small estim">Ferramenta de apoio ao planejamento, não substitui a análise do seu advogado ou contador nem a convenção coletiva da categoria, que pode ter regras próprias.</p>';
-      out.innerHTML = html;
-      const bt = $('#esc-vai-adv'); if (bt) bt.addEventListener('click', () => setModo('avancado'));
-    }
-    form.addEventListener('input', run); form.addEventListener('change', run);
-    setReg(reg); setModo('basico'); preenche(); run();
+    const alert_ = (t) => { let e = $('#e-erro', form); if (!e) { e = document.createElement('p'); e.id = 'e-erro'; e.className = 'badt'; $('.acoes', form).before(e); } e.textContent = t; };
+    $('#e-gerar', form).addEventListener('click', () => { const e = $('#e-erro', form); if (e) e.remove(); gera(); });
+    setModo('basico');
   })();
+
   /* ---------- Regras de férias ---------- */
   function regras() {
     const adm = $('#rf-adm'), plan = $('#rf-ini'), dsr = $('#rf-dsr'), frac = $('#rf-frac');
