@@ -502,5 +502,124 @@
     };
   }
 
-  return { T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, seguroDesemprego, valorSeguro, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
+
+  /* ---------- Escalas de trabalho ---------- */
+  const MODELOS = {
+    '5x2': { nome: '5x2 (5 dias de trabalho, 2 de folga)', trab: 5, folga: 2, horas: 8.8, intervalo: 60, inicio: '08:00' },
+    '6x1': { nome: '6x1 (6 dias de trabalho, 1 de folga)', trab: 6, folga: 1, horas: 7.3333, intervalo: 60, inicio: '08:00' },
+    '6x2': { nome: '6x2 (6 dias de trabalho, 2 de folga)', trab: 6, folga: 2, horas: 8, intervalo: 60, inicio: '08:00' },
+    '5x1': { nome: '5x1 (5 dias de trabalho, 1 de folga)', trab: 5, folga: 1, horas: 7.5, intervalo: 60, inicio: '08:00' },
+    '4x2': { nome: '4x2 (4 dias de 6 horas, 2 de folga)', trab: 4, folga: 2, horas: 6, intervalo: 15, inicio: '08:00' },
+    '12x36': { nome: '12x36 (12 horas de trabalho, 36 de descanso)', trab: 1, folga: 1, horas: 12, intervalo: 60, inicio: '07:00' }
+  };
+  const hm = (h) => { const m = Math.round(n(h) * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
+  const hhmm = (min) => { min = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`; };
+  function paraMin(t) { const [h, m] = String(t || '08:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+  function diasEscala({ trab, folga, dataInicio, dias = 84, offset = 0 }) {
+    const L = trab + folga, ini = D(dataInicio), out = [];
+    for (let d = 0; d < dias; d++) {
+      const dt = addDays(ini, d);
+      out.push({ data: iso(dt), dow: dt.getUTCDay(), trabalha: ((d + offset) % L + L) % L < trab });
+    }
+    return out;
+  }
+  function analisaEscala({ trab, folga, horas, intervalo = 60, inicio = '08:00', setor = 'comercio', dataInicio = '2026-01-05' }) {
+    trab = Math.max(1, Math.round(n(trab))); folga = Math.max(0, Math.round(n(folga))); horas = n(horas); intervalo = n(intervalo);
+    const L = trab + folga, is12x36 = trab === 1 && folga === 1;
+    const dias = diasEscala({ trab, folga, dataInicio, dias: 84 });
+    const span = horas + intervalo / 60;                 // da entrada à saída, em horas
+    const iniMin = paraMin(inicio), fimMin = iniMin + span * 60;
+    const horasSemana = horas * 7 * trab / L;
+    const diasMes = r2(30.4375 * trab / L), folgasMes = r2(30.4375 * folga / L);
+    // maior sequência de dias trabalhados e menor descanso entre jornadas
+    let seq = 0, maxSeq = 0, ultimoTrab = null, minDescanso = Infinity, minFolgaGap = Infinity;
+    dias.forEach((x, i) => {
+      if (x.trabalha) {
+        seq++; maxSeq = Math.max(maxSeq, seq);
+        if (ultimoTrab !== null) { const gap = (i - ultimoTrab) * 24 - span; minDescanso = Math.min(minDescanso, gap); if (i - ultimoTrab > 1) minFolgaGap = Math.min(minFolgaGap, gap); }
+        ultimoTrab = i;
+      } else seq = 0;
+    });
+    if (!Number.isFinite(minDescanso)) minDescanso = 24 - span;
+    // domingos
+    const doms = dias.filter((x) => x.dow === 0), domTrab = doms.filter((x) => x.trabalha).length;
+    let seqDom = 0, maxSeqDom = 0;
+    doms.forEach((x) => { if (x.trabalha) { seqDom++; maxSeqDom = Math.max(maxSeqDom, seqDom); } else seqDom = 0; });
+    // adicional noturno (22h às 5h)
+    let noturnoMin = 0;
+    for (const [a, b] of [[-120, 300], [1320, 1740], [2760, 3180]]) noturnoMin += Math.max(0, Math.min(fimMin, b) - Math.max(iniMin, a));
+    const noturno = noturnoMin / 60;
+    const C = [];
+    const add = (nivel, t, nota, base) => C.push({ nivel, t, nota, base });
+    // jornada diária
+    if (horas <= 8) add('ok', `Jornada de ${hm(horas)} por dia`, 'Dentro do limite de 8 horas.', 'CF art. 7º, XIII; CLT art. 58');
+    else if (horas <= 10 && !is12x36 && horasSemana <= 44.01) add('atencao', `Jornada de ${hm(horas)} por dia`, 'Passa de 8 horas por dia, mas a semana fecha em até 44 horas: vale como compensação (por exemplo, as horas do sábado distribuídas nos outros dias), com acordo individual escrito ou coletivo, sem pagar hora extra.', 'CLT art. 59, §§ 2º a 6º; Súmula 85 do TST');
+    else if (horas <= 10 && !is12x36) add('atencao', `Jornada de ${hm(horas)} por dia`, `Passa de 8 horas: o excedente (${hm(horas - 8)}) é hora extra, com no máximo 2 horas por dia e adicional de pelo menos 50%.`, 'CLT art. 59');
+    else if (is12x36 && horas <= 12) add('atencao', `Jornada de ${hm(horas)}: só vale como 12x36`, 'Permitida por acordo individual escrito, convenção ou acordo coletivo. Sem esse documento a jornada é irregular.', 'CLT art. 59-A');
+    else add('erro', `Jornada de ${hm(horas)} por dia`, is12x36 ? 'Passa de 12 horas, o máximo da escala 12x36.' : 'Passa de 10 horas por dia (8 normais + 2 extras). Só a escala 12x36 pode chegar a 12 horas.', 'CLT arts. 58, 59 e 59-A');
+    // carga semanal
+    if (horasSemana <= 44.01) add('ok', `Média de ${hm(horasSemana)} por semana`, is12x36 ? 'A 12x36 alterna semanas de 36 e 48 horas e dá média de 42 horas.' : 'Dentro das 44 horas semanais.', 'CF art. 7º, XIII');
+    else add('erro', `Média de ${hm(horasSemana)} por semana`, `Passa de 44 horas. As ${hm(horasSemana - 44)} excedentes por semana precisam ser pagas como hora extra ou compensadas em banco de horas.`, 'CF art. 7º, XIII; CLT art. 59');
+    // intervalo intrajornada
+    const minInt = horas > 6 ? 60 : horas > 4 ? 15 : 0;
+    if (intervalo < minInt) add('erro', `Intervalo de ${intervalo} min é pouco`, horas > 6 ? 'Jornada acima de 6 horas exige pelo menos 1 hora de intervalo para refeição e descanso (a convenção coletiva pode reduzir até 30 min).' : 'Jornada entre 4 e 6 horas exige 15 minutos de intervalo.', 'CLT art. 71');
+    else if (intervalo > 120) add('atencao', `Intervalo de ${intervalo} min`, 'Intervalo acima de 2 horas só com acordo escrito ou convenção coletiva.', 'CLT art. 71');
+    else add('ok', `Intervalo de ${intervalo} min`, minInt ? 'Atende o mínimo legal.' : 'Jornada até 4 horas não exige intervalo.', 'CLT art. 71');
+    // interjornada
+    if (minDescanso < 11) add('erro', `Descanso entre jornadas de ${hm(minDescanso)}`, 'É preciso pelo menos 11 horas de descanso entre o fim de um dia de trabalho e o início do próximo.', 'CLT art. 66');
+    else add('ok', `Descanso entre jornadas de ${hm(minDescanso)}`, 'Atende o mínimo de 11 horas.', 'CLT art. 66');
+    // repouso semanal
+    if (maxSeq > 6) add('erro', `${maxSeq} dias seguidos trabalhando`, 'Ninguém pode trabalhar mais de 6 dias seguidos sem uma folga (repouso semanal de 24 horas).', 'Lei 605/1949; CLT art. 67');
+    else if (Number.isFinite(minFolgaGap) && minFolgaGap < 35) add('atencao', `Folga de ${hm(minFolgaGap)} corridas`, 'O repouso semanal (24 h) somado ao descanso entre jornadas (11 h) dá 35 horas seguidas. Folga menor pode gerar pagamento extra.', 'CLT arts. 66 e 67; Súmula 110 do TST');
+    else add('ok', `Maior sequência de trabalho: ${maxSeq} dia${maxSeq > 1 ? 's' : ''}`, 'Há folga de pelo menos 24 horas em todas as semanas.', 'CLT art. 67');
+    // domingos
+    if (setor === 'comercio') {
+      if (maxSeqDom >= 3) add('erro', `${maxSeqDom} domingos seguidos trabalhados`, 'No comércio, a folga precisa coincidir com o domingo pelo menos 1 vez a cada 3 semanas.', 'Lei 10.101/2000, art. 6º');
+      else add('ok', `Domingos: ${domTrab} trabalhados em 12`, domTrab === 0 ? 'Folga todos os domingos.' : 'Pelo menos 1 domingo de folga a cada 3 semanas.', 'Lei 10.101/2000, art. 6º');
+    } else add(domTrab > 0 ? 'atencao' : 'ok', `Domingos: ${domTrab} trabalhados em 12`, domTrab === 0 ? 'Folga todos os domingos.' : 'Trabalhar aos domingos depende da atividade estar autorizada e da convenção coletiva, que costuma fixar o revezamento. Mulheres têm revezamento quinzenal garantido (art. 386).', 'CLT arts. 67 e 386; Lei 605/1949');
+    // noturno
+    if (noturno > 0) add('atencao', `${hm(noturno)} em horário noturno por dia`, 'O trabalho entre 22h e 5h paga adicional de pelo menos 20% e a hora noturna vale 52min30s (na 12x36, a prorrogação da noite também conta).', 'CLT art. 73');
+    if (is12x36) add('atencao', 'Pontos da 12x36', 'A remuneração mensal já inclui o DSR e os feriados (feriado trabalhado não gera dobra); intervalo suprimido tem de ser pago; em atividade insalubre a escala é permitida sem licença do Ministério do Trabalho.', 'CLT arts. 59-A e 60; Súmula 444 do TST');
+    return { trab, folga, ciclo: L, is12x36, horas, intervalo, inicio, fim: hhmm(fimMin), span, horasSemana: r2(horasSemana), diasMes, folgasMes, maxSeq, minDescanso: r2(minDescanso), domTrab, maxSeqDom, noturno: r2(noturno), dias, checks: C, erros: C.filter((c) => c.nivel === 'erro').length, atencoes: C.filter((c) => c.nivel === 'atencao').length };
+  }
+  /* Quantas pessoas cobrem o funcionamento? Distribui as folgas (defasagem do ciclo) de forma gulosa. */
+  function dimensionaEquipe({ trab, folga, horas, diasFunc = 7, horasFuncDia = 24, postos = 1, absenteismo = 5, atual = 0 }) {
+    trab = Math.max(1, Math.round(n(trab))); folga = Math.max(0, Math.round(n(folga)));
+    const L = trab + folga, H = L * 7, turnos = Math.max(1, Math.ceil(n(horasFuncDia) / n(horas))), need = Math.max(1, Math.round(n(postos))) * turnos;
+    const dias = Math.min(7, Math.max(1, Math.round(n(diasFunc))));
+    const cov = new Array(H).fill(0), oper = [];
+    for (let d = 0; d < H; d++) oper.push(d % 7 < dias);
+    const deficit = () => cov.reduce((a, c, d) => a + (oper[d] ? Math.max(0, need - c) : 0), 0);
+    let minimo = 0, pessoas = [];
+    for (let N = 1; N <= 200; N++) {
+      let best = 0, bestDef = Infinity;
+      for (let o = 0; o < L; o++) {
+        let def = 0;
+        for (let d = 0; d < H; d++) if (oper[d]) { const c = cov[d] + (((d + o) % L) < trab ? 1 : 0); def += Math.max(0, need - c); }
+        if (def < bestDef) { bestDef = def; best = o; }
+      }
+      for (let d = 0; d < H; d++) if (((d + best) % L) < trab) cov[d]++;
+      pessoas.push(best);
+      if (deficit() === 0) { minimo = N; break; }
+    }
+    const reserva = 30 / 365 + n(absenteismo) / 100;
+    const comReserva = Math.ceil(minimo * (1 + reserva) - 1e-9);
+    const horasCobertas = n(horasFuncDia) * dias;
+    return { turnos, porDia: need, minimo, reservaPct: r2(reserva * 100), comReserva, contratar: Math.max(0, comReserva - n(atual)), sobram: Math.max(0, n(atual) - comReserva), offsets: pessoas, horasCobertas };
+  }
+  function comparaEscalas(a, b, func) {
+    const A = analisaEscala(a), B = analisaEscala(b);
+    const dA = dimensionaEquipe({ ...a, ...func }), dB = dimensionaEquipe({ ...b, ...func });
+    const notas = [];
+    notas.push('Mudar a escala é alteração do contrato: precisa do acordo do empregado, por escrito. Mudança que piora a condição do trabalhador ou reduz o salário sem acordo é nula (CLT art. 468; CF art. 7º, VI, permite redução só por convenção ou acordo coletivo).');
+    if (B.is12x36) notas.push('Para a 12x36 é obrigatório acordo individual escrito, convenção ou acordo coletivo (CLT art. 59-A).');
+    if (A.is12x36 && !B.is12x36) notas.push('Saindo da 12x36, o salário deixa de incluir DSR e feriados de forma embutida: confira com o contador como fica o divisor da hora e o pagamento dos feriados.');
+    if (B.horasSemana > A.horasSemana + 0.01) notas.push(`A carga sobe de ${hm(A.horasSemana)} para ${hm(B.horasSemana)} por semana: sem reajuste do salário, é aumento de jornada e a diferença acima de 44 horas vira hora extra.`);
+    if (B.horasSemana < A.horasSemana - 0.01) notas.push(`A carga cai de ${hm(A.horasSemana)} para ${hm(B.horasSemana)} por semana: mantendo o salário, o valor da hora sobe; reduzir o salário junto só com negociação coletiva.`);
+    notas.push('Na virada, garanta pelo menos 35 horas seguidas de folga entre a última jornada da escala antiga e a primeira da nova, e acerte por escrito a data de início, o banco de horas e as folgas pendentes.');
+    if (dB.contratar > dA.contratar) notas.push(`A nova escala pede ${dB.comReserva - dA.comReserva} pessoa(s) a mais para cobrir o mesmo funcionamento.`);
+    return { A, B, dA, dB, notas };
+  }
+
+  return { MODELOS, analisaEscala, dimensionaEquipe, comparaEscalas, diasEscala, hm, hhmm, T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, seguroDesemprego, valorSeguro, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
 });

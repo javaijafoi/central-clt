@@ -5,7 +5,7 @@
 Não grava nem envia nada. Os resultados são estimativas e não substituem o cálculo da folha de pagamento.
 
 ## Calculadoras
-- [Central CLT](https://clt.javaijafoi.dev/): salário líquido (INSS e IRRF 2026, com a isenção até R$ 5.000 da Lei 15.270/2025), férias com abono, 13º em duas parcelas, rescisão por tipo de desligamento (sem justa causa, pedido, acordo, justa causa, experiência), seguro-desemprego, horas extras com DSR, comparador CLT x PJ (MEI e Simples Nacional) e simulador de aposentadoria com Tesouro Renda+.
+- [Central CLT](https://clt.javaijafoi.dev/): salário líquido (INSS e IRRF 2026, com a isenção até R$ 5.000 da Lei 15.270/2025), férias com abono, 13º em duas parcelas, rescisão por tipo de desligamento (sem justa causa, pedido, acordo, justa causa, experiência), seguro-desemprego, gerador de escalas (5x2, 6x1, 12x36 e outras, com checagem da lei, equipe necessária e migração entre escalas), horas extras com DSR, comparador CLT x PJ (MEI e Simples Nacional) e simulador de aposentadoria com Tesouro Renda+.
 - Regras de férias: período aquisitivo e concessivo, divisão em até 3 períodos (um de 14 dias e os outros de 5), abono de 1/3, início proibido nos 2 dias antes de feriado ou descanso semanal.
 - Guias: CIPA (NR-5, estabilidade do eleito) e INSS (alíquotas progressivas, aposentadoria por idade, benefícios).
 
