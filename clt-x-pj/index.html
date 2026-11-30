@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<base href="/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1230">
+<title>CLT x PJ: quanto o PJ precisa faturar para valer o mesmo | Central CLT</title>
+<meta name="description" content="Compare CLT e PJ (MEI e Simples): quanto o PJ precisa faturar para equivaler ao CLT, contando 13º, férias, FGTS e benefícios. Grátis, no navegador.">
+<link rel="canonical" href="https://clt.javaijafoi.dev/clt-x-pj/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="Peter (@javaijafoi)">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Central CLT"><meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="CLT x PJ: quanto o PJ precisa faturar para valer o mesmo">
+<meta property="og:description" content="Compare CLT e PJ (MEI e Simples): quanto o PJ precisa faturar para equivaler ao CLT, contando 13º, férias, FGTS e benefícios. Grátis, no navegador.">
+<meta property="og:url" content="https://clt.javaijafoi.dev/clt-x-pj/">
+<meta property="og:image" content="https://clt.javaijafoi.dev/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Central CLT.p8: calculadoras trabalhistas em estilo Pico">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CLT x PJ: quanto o PJ precisa faturar para valer o mesmo">
+<meta name="twitter:description" content="Compare CLT e PJ (MEI e Simples): quanto o PJ precisa faturar para equivaler ao CLT, contando 13º, férias, FGTS e benefícios. Grátis, no navegador.">
+<meta name="twitter:image" content="https://clt.javaijafoi.dev/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://clt.javaijafoi.dev/clt-x-pj/#app","name":"CLT x PJ: quanto o PJ precisa faturar para valer o mesmo","url":"https://clt.javaijafoi.dev/clt-x-pj/","description":"Compare CLT e PJ (MEI e Simples): quanto o PJ precisa faturar para equivaler ao CLT, contando 13º, férias, FGTS e benefícios. Grátis, no navegador.","applicationCategory":"FinanceApplication","operatingSystem":"Qualquer navegador moderno","inLanguage":"pt-BR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"author":{"@type":"Person","name":"Peter","url":"https://javaijafoi.dev","sameAs":["https://github.com/javaijafoi"]},"codeRepository":"https://github.com/javaijafoi/central-clt","image":"https://clt.javaijafoi.dev/og.png","isPartOf":{"@id":"https://clt.javaijafoi.dev/#app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Central CLT","item":"https://clt.javaijafoi.dev/"},{"@type":"ListItem","position":2,"name":"CLT x PJ","item":"https://clt.javaijafoi.dev/clt-x-pj/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"O Simples Anexo III e V mudam a conta?","acceptedAnswer":{"@type":"Answer","text":"Sim. No Anexo III o pró-labore é fixado em 28% do faturamento (fator R); no Anexo V, em 1 salário mínimo. Lucro distribuído é isento de IR até R$ 50 mil/mês por sócio."}}]}]}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="fonts/ps2p.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(){var r=document.documentElement;function s(){var d=devicePixelRatio||1;for(var n=1;n<=4;n++)r.style.setProperty("--p"+n,Math.max(1,Math.round(n*d))*8/d+"px")}s();addEventListener("resize",s)})()</script>
+<style>
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@font-face{font-family:'Press Start 2P';src:url(fonts/ps2p.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-weight:400;src:url(fonts/atkinson-400.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-weight:700;src:url(fonts/atkinson-700.woff2) format('woff2');font-display:swap}
+:root{--txt:'Atkinson Hyperlegible Next','Segoe UI',system-ui,-apple-system,sans-serif}
+
+:root{--noite:#0e1230;--anil:#1b2152;--indigo:#2d3a8c;--azul:#4f6bed;--ceu:#8ea2ff;--papel:#f4ecd8;--branco:#fffaf0;--areia:#c9bfa5;--lavanda:#6b6283;--uva:#3a2f5b;--certo:#2fbf71;--certo-esc:#145c3a;--erro:#e5484d;--vinho:#7a1f2e;--ouro:#ffc233;--laranja:#ff8a3d}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--noite);color:var(--papel);font:19px/1.4 var(--txt);padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));background-image:radial-gradient(var(--anil) 2px,transparent 2px);background-size:32px 32px}
+.shell{max-width:1560px;margin-inline:auto;display:grid;grid-template-columns:304px minmax(0,1fr);gap:32px;align-items:start}
+.side{position:sticky;top:16px}
+.content{min-width:0}
+.foot{margin-top:24px;border-top:4px solid var(--indigo);padding-top:16px;color:var(--areia)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px;align-items:start}
+.cols>.card{margin-bottom:0}
+h1{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--ouro);margin:8px 0 8px;text-shadow:3px 3px 0 var(--indigo)}
+h2{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--ouro);margin:0 0 16px}
+h3{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--anil);margin:24px 0 8px;font-weight:400}
+a{color:var(--ceu)}
+.card a{color:var(--indigo)}
+p{margin:8px 0}
+.sub{color:var(--areia);margin:0 0 16px}
+.card,details.card{background:var(--papel);color:var(--noite);border:4px solid var(--noite);box-shadow:0 4px 0 var(--noite),0 0 0 4px var(--indigo);padding:16px;margin-bottom:20px}
+.fato{background:var(--anil);color:var(--papel);display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 16px}
+.card>h3:first-child{margin-top:0}
+.fato .tag{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--noite);background:var(--ouro);padding:4px 8px}
+.fato p{flex:1 1 280px;margin:0}
+button{font:700 17px/1.3 var(--txt);border:4px solid var(--noite);box-shadow:0 4px 0 var(--noite);padding:8px 16px;background:var(--azul);color:var(--branco);cursor:pointer;border-radius:0}
+button:active{transform:translateY(4px);box-shadow:none}
+button.sec{background:var(--laranja);color:var(--noite)}
+.tabs{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
+.tab{font-size:16px;line-height:24px;text-align:left;width:100%;padding:8px 12px;background:var(--anil);color:var(--papel);border-color:var(--indigo);box-shadow:none}
+.tab:hover{background:var(--indigo)}
+.tab[aria-selected=true]{background:var(--ouro);color:var(--noite);border-color:var(--noite);box-shadow:4px 4px 0 var(--azul)}
+.panel[hidden]{display:none}
+.layout{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.layout>.form{position:sticky;top:16px}
+.out{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.out>.card{margin-bottom:0}
+.s1{display:grid;gap:20px;align-items:start}
+.s1>.card{margin-bottom:0}
+@media(min-width:1500px){
+ .out{grid-template-columns:minmax(300px,400px) minmax(0,1fr)}
+ .out>.s1{grid-column:1;grid-row:1}
+ .out>details.card{grid-column:2;grid-row:1}
+ .out>.estim{grid-column:1 / -1}
+}
+@media(max-width:1100px){
+ .shell{grid-template-columns:1fr;gap:0}
+ .side{position:static;min-width:0}
+ .tabs{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}
+ .tab{width:auto;flex:none;white-space:nowrap}
+ .foot{display:none}
+}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.layout>.form{position:static}}
+.form label{display:block;margin:12px 0 4px;color:var(--lavanda)}
+.form label.chk{display:flex;gap:8px;align-items:flex-start;color:var(--noite)}
+.form label:first-child{margin-top:0}
+input,select{font:19px/1.4 var(--txt);background:var(--branco);color:var(--noite);border:4px solid var(--indigo);padding:4px 8px;width:100%;border-radius:0;min-height:40px}
+input[type=checkbox]{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--azul)}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:4px solid var(--azul);outline-offset:0}
+.tab:focus-visible,.fato button:focus-visible{outline-color:var(--ouro)}
+small{display:block;color:var(--lavanda);font-size:20px;line-height:20px;margin-top:4px}
+.res{display:grid;gap:12px}
+.hl{display:flex;flex-direction:column}
+.hl span{color:var(--lavanda)}
+.hl b{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--noite)}
+.hl.big b{color:var(--certo-esc);font-size:24px;line-height:32px}
+summary{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;cursor:pointer;color:var(--indigo)}
+.steps{width:100%;border-collapse:collapse;margin-top:12px}
+.steps td{padding:6px 4px;border-bottom:2px solid var(--areia);vertical-align:top}
+.steps td.n{text-align:right;white-space:nowrap}
+.neg{color:var(--vinho)}
+.aviso{border-style:dashed;background:var(--branco);box-shadow:0 0 0 4px var(--areia)}
+.aviso ul,.guia ul{margin:8px 0 0;padding-left:24px}
+.aviso li,.guia li{margin:8px 0}
+.small{color:var(--lavanda);font-size:20px;line-height:20px}
+.estim,.legal,.legal.small,.foot.small{color:var(--areia);font-size:20px;line-height:20px}
+.goodt{color:var(--certo-esc)}.badt{color:var(--vinho)}
+.guia{box-shadow:0 4px 0 var(--noite),0 0 0 4px var(--azul)}
+table.t{border-collapse:collapse;width:100%;margin:8px 0}
+table.t td,table.t th{border:2px solid var(--areia);padding:4px 8px;text-align:left;font-weight:400}
+table.t th{color:var(--indigo)}
+.tbtn{display:inline-block}
+.legal{margin:32px 0 8px;border-top:4px solid var(--indigo);padding-top:16px}
+
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.cal .dw{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--indigo);text-align:center;font-size:16px}
+.cal .c{border:2px solid var(--noite);padding:4px;min-height:64px;font-size:20px;line-height:20px;overflow:hidden;white-space:nowrap}
+
+.cal .c small{margin:0;color:inherit;opacity:.85;font-size:16px;line-height:16px}
+.cal .t{background:var(--azul);color:var(--branco)}
+.cal .f{background:var(--areia);color:var(--lavanda)}
+.cal .dom{box-shadow:inset 0 4px 0 var(--ouro)}
+.leg{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.leg i{display:inline-block;width:16px;height:16px;border:2px solid var(--noite);vertical-align:-2px;margin-right:6px}
+.chk-i{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:8px 0;border-bottom:2px solid var(--areia)}
+.chk-i .b{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;font-size:16px;padding:0 8px;height:fit-content;color:var(--branco)}
+.chk-i .ok{background:var(--certo-esc)}.chk-i .atencao{background:var(--laranja);color:var(--noite)}.chk-i .erro{background:var(--vinho)}.chk-i .info{background:var(--indigo)}
+.chk-i p{margin:0}
+.cmp{width:100%;border-collapse:collapse;margin-top:12px}
+.cmp th,.cmp td{border-bottom:2px solid var(--areia);padding:6px 8px;text-align:left;vertical-align:top}
+.cmp th{color:var(--indigo)}
+.cmp .up{color:var(--vinho)}.cmp .down{color:var(--certo-esc)}
+.form h3{margin-top:24px}
+@media(max-width:760px){.cal .c{min-height:40px;font-size:16px;line-height:16px}.cal .c small{display:none}}
+.cal .dw .s{display:none}
+@media(max-width:760px){.cal .dw .l{display:none}.cal .dw .s{display:inline}}
+
+.tabs .grp{display:flex;flex-direction:column;gap:4px}
+.tabs{gap:4px}
+.tabs .tab{padding:4px 12px}
+.tabs .gh{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--ceu);margin-top:4px;text-transform:uppercase}
+.tab.dest{background:var(--ouro);color:var(--noite);border-color:var(--noite);box-shadow:4px 4px 0 var(--azul);font-size:19px;line-height:24px;padding:8px 12px!important;margin-bottom:4px}
+.tab.dest small{color:var(--anil);margin-top:4px}
+.tab.dest .bd{display:inline-block;margin-bottom:4px!important;font:var(--p2,16px)/1.5 'Press Start 2P',monospace;background:var(--noite);color:var(--ouro);padding:4px 8px;margin-bottom:8px}
+.tab.dest:hover{background:var(--laranja)}
+.tab.dest[aria-selected=true]{background:var(--branco);box-shadow:4px 4px 0 var(--ouro)}
+.side{max-height:calc(100vh - 32px);overflow-y:auto;padding:0 8px 8px 0;scrollbar-width:thin}
+.lei{border-color:var(--ouro);box-shadow:0 4px 0 var(--noite),0 0 0 4px var(--ouro)}
+.lei h3{margin-top:0}
+.tl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.tl>div{border:4px solid var(--noite);padding:8px;background:var(--branco)}
+.tl>div.now{background:var(--ouro)}
+.tl span{display:block;color:var(--lavanda)}
+.tl .now span{color:var(--noite)}
+.tl b{font:var(--p3,24px)/1.5 'Press Start 2P',monospace;display:block;color:var(--indigo)}
+.tl .now b{color:var(--noite)}
+.reg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.reg span{color:var(--lavanda)}
+.reg button,.modo button{background:var(--anil);color:var(--papel);border-color:var(--indigo);box-shadow:none}
+.reg button[aria-pressed=true],.modo button[aria-pressed=true]{background:var(--azul);color:var(--branco);border-color:var(--noite);box-shadow:4px 4px 0 var(--noite)}
+.modo{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}
+.modo button{flex:1 1 220px;font-size:19px;padding:12px 16px}
+.lei details ul{margin:8px 0;padding-left:24px}.lei details li{margin:8px 0}
+.lei summary{font-size:16px}
+#esc-form[data-modo=basico] .adv,#esc-form[data-modo=avancado] .bas{display:none}
+.verdict{border-width:8px}
+.passos{margin:8px 0 0;padding-left:28px}.passos li{margin:12px 0}
+.verdict.ok{border-color:var(--certo-esc)}.verdict.atencao{border-color:var(--laranja)}.verdict.erro{border-color:var(--vinho)}
+.verdict .vt{display:inline-block;font:var(--p2,16px)/1.5 'Press Start 2P',monospace;padding:4px 8px;color:var(--branco)}
+.verdict.ok .vt{background:var(--certo-esc)}.verdict.atencao .vt{background:var(--laranja);color:var(--noite)}.verdict.erro .vt{background:var(--vinho)}
+.verdict h3{margin:12px 0 8px;color:var(--noite);font-size:var(--p2,16px)}
+.fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.fatos>div{background:var(--branco);border:2px solid var(--areia);padding:8px}
+.fatos span{display:block;color:var(--lavanda);font-size:20px;line-height:20px}
+.fatos b{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--indigo)}
+.dica{background:var(--branco);border:2px dashed var(--laranja);padding:8px}
+.probs{margin-top:8px}
+details.c2>summary{margin-bottom:8px}
+@media(max-width:760px){.tl{grid-template-columns:1fr}.tl b{font-size:16px}}
+@media(max-width:1100px){.tabs .grp{display:contents}.tabs .gh{display:none}.tab.dest small{display:none}.tab.dest{font-size:16px;padding:8px 12px}.side{max-height:none;overflow:visible;padding:0}}
+
+#esc-out{grid-template-columns:minmax(0,1fr)!important}
+#esc-out>.s1,#esc-out>.c2,#esc-out>.estim{grid-column:1!important;grid-row:auto!important}
+@media(min-width:1100px){#esc-out>.s1{grid-template-columns:minmax(0,1fr) minmax(260px,340px)}#esc-out>.s1>:nth-child(3){grid-column:1 / -1}}
+@media(min-width:1101px) and (max-height:900px){.side .sub,.side .foot{display:none}.tab.dest small{display:none}.tabs .gh{margin-top:0}}
+
+#esc-form,#esc-out{max-width:760px}
+#esc-form[hidden],#esc-out[hidden]{display:none}
+#esc-form[data-modo=basico] .adv,#esc-form[data-modo=avancado] .bas{display:none}
+#esc-form label{display:block;margin:12px 0 4px;color:var(--lavanda)}
+#esc-form .de{margin:0 0 8px}
+.destb{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.destb button{background:var(--branco);color:var(--noite);border-color:var(--indigo);box-shadow:none;text-align:left;font-size:19px;padding:8px 12px}
+.destb button small{color:var(--lavanda);font-weight:400}
+.destb button[aria-pressed=true]{background:var(--azul);color:var(--branco);border-color:var(--noite);box-shadow:4px 4px 0 var(--noite)}
+.destb button[aria-pressed=true] small{color:var(--branco)}
+.acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.acoes button{font-size:19px;padding:12px 20px}
+.dias{display:grid;gap:6px}
+.dia{display:grid;grid-template-columns:96px 1fr 24px 1fr;gap:8px;align-items:center}
+.dia input[type=time]{min-width:0}
+.dia .as{color:var(--lavanda);text-align:center}
+.dia label.chk{margin:0}
+.resumo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px}
+.resumo .acoes{margin:0}.resumo .acoes button{font-size:17px;padding:8px 16px}
+.grande{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:12px 0 0}
+.grande b{font:var(--p4,32px)/1.2 'Press Start 2P',monospace;color:var(--indigo)}
+.grande span{font-size:21px}
+.linha{margin:8px 0 0;font-size:21px}.mini{margin:4px 0 0;color:var(--lavanda)}
+.cams{display:grid;gap:12px}
+.cam{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;background:var(--branco);border:2px solid var(--areia);padding:8px 12px}
+.cam .num{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;background:var(--ouro);color:var(--noite);text-align:center;padding:4px 0}
+.cam b{display:block}.cam.parcial{border-style:dashed}
+.cam small{margin-top:2px}
+details.expl{padding:12px 16px}details.expl summary{font-size:16px}
+details.expl p{margin:8px 0 0}
+.grade{display:grid;grid-template-columns:84px repeat(14,minmax(0,1fr));gap:3px;align-items:center;margin-top:8px}
+.grade .gh{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--indigo);text-align:center;font-size:16px}
+.grade .gh.dom,.grade .gc.dom{box-shadow:inset 0 3px 0 var(--ouro)}
+.grade .gn{font-size:17px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grade .gc{height:24px;border:2px solid var(--noite)}
+.grade .gc.t{background:var(--azul)}.grade .gc.f{background:var(--areia)}
+.grade .gc.n{background:var(--branco);text-align:center;font-size:17px;line-height:20px}
+.grade .gc.n.ruim{background:var(--vinho);color:var(--branco)}
+@media(max-width:760px){.grade{grid-template-columns:56px repeat(14,minmax(0,1fr))}.grade .gn{font-size:14px}.dia{grid-template-columns:72px 1fr 16px 1fr}.destb{grid-template-columns:1fr}}
+@media(max-width:1100px){.tabs{flex-wrap:wrap!important;overflow:visible!important;gap:6px}.tab{width:auto;flex:none;padding:4px 10px;font-size:16px}.tab.dest{padding:4px 10px!important;font-size:16px}.tab.dest .bd{display:none}}
+</style>
+</head>
+<body data-t="cltpj">
+<div class="shell">
+<aside class="side">
+<h1>CENTRAL CLT.P8<span class="sr-only"> · CLT x PJ: quanto o PJ precisa faturar para valer o mesmo</span></h1>
+<p class="sub">Tabelas de 2026, passo a passo e nada enviado a ninguém.</p>
+<nav class="tabs" aria-label="Calculadoras">
+  <button class="tab dest" data-t="escalas" type="button"><span class="bd">NOVA LEI 42h</span>Gerador de escalas<small>Saia da 6x1 para 5x2 ou 12x36</small></button>
+  <div class="grp"><span class="gh">Meu salário</span>
+  <button class="tab" data-t="liquido" type="button">Salário líquido</button>
+  <button class="tab" data-t="decimo" type="button">13º salário</button>
+  <button class="tab" data-t="extras" type="button">Horas extras</button></div>
+  <div class="grp"><span class="gh">Férias</span>
+  <button class="tab" data-t="ferias" type="button">Valor das férias</button>
+  <button class="tab" data-t="regras" type="button">Regras de férias</button></div>
+  <div class="grp"><span class="gh">Saí do emprego</span>
+  <button class="tab" data-t="rescisao" type="button">Rescisão</button>
+  <button class="tab" data-t="seguro" type="button">Seguro-desemprego</button></div>
+  <div class="grp"><span class="gh">Decidir e planejar</span>
+  <button class="tab" data-t="cltpj" type="button">CLT x PJ</button>
+  <button class="tab" data-t="aposentadoria" type="button">Aposentadoria</button></div>
+  <div class="grp"><span class="gh">Aprender</span>
+  <button class="tab" data-t="guias" type="button">CIPA e INSS</button></div>
+</nav>
+<div class="small foot">Projeto de <a href="https://javaijafoi.dev">Peter</a> · <a href="https://github.com/javaijafoi/central-clt">código</a><br>Nada é enviado nem gravado.</div>
+</aside>
+<div class="content">
+<div class="card fato" id="fato" aria-live="polite">
+  <span class="tag" id="fatoTag">VOCÊ SABIA?</span>
+  <p id="fatoTxt"></p>
+  <button class="sec" id="fatoBtn" type="button">Outra</button>
+</div>
+<main>
+<section class="panel" id="t-liquido"><h2>Salário líquido</h2><p class="sub">Quanto sobra depois do INSS e do IRRF, já com a nova isenção até R$ 5.000.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-ferias" hidden><h2>Férias</h2><p class="sub">Valor líquido, com o terço constitucional e a opção de vender dias (abono).</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-regras" hidden><h2>Regras de férias</h2>
+<div class="cols">
+<div class="card"><h3>Quando posso tirar?</h3>
+<label for="rf-adm">Data de admissão</label><input type="date" id="rf-adm">
+<div id="rf-per"></div>
+<p class="small">Período aquisitivo é o ano em que você conquista as férias. Período concessivo é o ano seguinte, em que a empresa precisa conceder. Fora desse prazo, as férias são pagas em dobro (art. 137 da CLT).</p></div>
+<div class="card"><h3>Posso começar nesta data?</h3>
+<label for="rf-ini">Início desejado das férias</label><input type="date" id="rf-ini">
+<label for="rf-dsr">Seu dia de descanso semanal</label><select id="rf-dsr"><option value="0">Domingo</option><option value="6">Sábado</option><option value="5">Sexta</option></select>
+<p id="rf-ini-out"></p>
+<p class="small">Pela CLT (art. 134, §3º) as férias não podem começar nos 2 dias que antecedem feriado ou dia de descanso semanal. Aqui entram só feriados nacionais: confira também os do seu município e estado.</p></div>
+<div class="card"><h3>Posso dividir assim?</h3>
+<label for="rf-frac">Dias de cada período (exemplo: 14 + 10 + 6)</label><input type="text" id="rf-frac" value="14 + 10 + 6">
+<p id="rf-frac-out"></p></div>
+<div class="card guia"><h3>O que mais a lei diz</h3><ul>
+<li>Direito: depois de 12 meses de trabalho, 30 dias corridos, reduzidos por faltas injustificadas (até 5 faltas: 30 dias; 6 a 14: 24; 15 a 23: 18; 24 a 32: 12; mais de 32: perde o direito).</li>
+<li>Divisão: até 3 períodos, sendo um com pelo menos 14 dias e os outros com pelo menos 5 dias, e só com a sua concordância.</li>
+<li>Abono pecuniário: você pode converter até 1/3 em dinheiro, pedindo até 15 dias antes do fim do período aquisitivo.</li>
+<li>Pagamento: até 2 dias antes do início, com acréscimo de 1/3. Aviso da data: com pelo menos 30 dias de antecedência.</li>
+<li>Quem decide a data é a empresa, mas dentro do período concessivo. Funcionários da mesma família que trabalham juntos podem sair no mesmo período se quiserem.</li>
+</ul></div></div></section>
+
+<section class="panel" id="t-decimo" hidden><h2>13º salário</h2><p class="sub">As duas parcelas e o que cada uma desconta.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-rescisao" hidden><h2>Rescisão</h2><p class="sub">Demissão, pedido, acordo, justa causa ou fim da experiência: o que entra em cada caso.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-seguro" hidden><h2>Seguro-desemprego</h2><p class="sub">Valor e número de parcelas com a tabela de 2026 (teto de R$ 2.518,65).</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-cltpj" hidden><h2>CLT x PJ</h2><p class="sub">Quanto o PJ precisa faturar para valer o mesmo que o CLT, contando 13º, férias, FGTS e benefícios.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-escalas" hidden><h2>Gerador de escalas</h2><p class="sub">Saindo da 6x1? Diga o que você tem e o que quer, e a escala sai pronta.</p>
+<details class="card lei" id="esc-lei"><summary>Nova lei: 42 horas a partir de 16/12/2026</summary>
+  <div class="tl">
+    <div><span>até 15/12/2026</span><b>44 h</b></div>
+    <div class="now"><span>16/12/2026</span><b>42 h</b><small>2 folgas por semana</small></div>
+    <div><span>16/12/2027</span><b>40 h</b></div>
+  </div>
+  <ul>
+  <li><b>Emenda Constitucional 141/2026</b>, promulgada em outubro. O salário não cai.</li>
+  <li><b>Dois dias de descanso por semana</b>, um deles preferencialmente no domingo. A 6x1 deixa de cumprir a regra.</li>
+  <li><b>5x2 em 42 h</b> dá 8h24 por dia. Uma liminar do STF (12/11/2026) permite isso até 15/12/2027, e o plenário ainda vai analisar.</li>
+  <li><b>Divisor da hora</b>: 220, depois 210 (42 h) e 200 (40 h). Na 12x36, se a média do mês passar do limite, compensa ou paga extra.</li>
+  <li>Exceções e regras para micro e pequenas empresas: confira com contador ou sindicato.</li>
+  </ul>
+  <p class="small">Fontes: Agência Senado e imprensa. Não conferi o texto do Diário Oficial: confirme as datas.</p></details>
+<div class="modo" role="group" aria-label="Modo"><button type="button" data-modo="basico" aria-pressed="true">Básico</button><button type="button" data-modo="avancado" aria-pressed="false">Avançado: horário de cada dia</button></div>
+<div class="card form" id="esc-form"></div><div id="esc-out" hidden></div></section>
+
+<section class="panel" id="t-extras" hidden><h2>Horas extras e DSR</h2><p class="sub">Extras a 50% e 100%, adicional noturno e o DSR sobre elas.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-aposentadoria" hidden><h2>Aposentadoria</h2>
+<div class="card guia"><h3>O INSS não precisa ser o único plano</h3>
+<p>O INSS paga no máximo o teto (R$ 8.475,55 em 2026), e a média das contribuições costuma render bem menos que o último salário. Quem é CLT pode complementar com um investimento próprio.</p>
+<p>O <b>Tesouro Renda+ Aposentadoria Extra</b> é um título público do governo federal feito para isso: você escolhe o ano em que quer começar a receber (os vencimentos vão de 2030 a 2065, de 5 em 5 anos), faz aportes durante o caminho, e a partir do ano escolhido o saldo vira <b>240 rendas mensais</b> (20 anos), corrigidas pela inflação (IPCA) mais uma taxa. Dá para começar com poucos reais por mês, pelo site ou app do Tesouro Direto ou por uma corretora.</p>
+<ul>
+<li>Antes do vencimento você pode vender, mas pelo preço de mercado, que pode ser menor que o investido.</li>
+<li>Incide imposto de renda sobre o rendimento (tabela regressiva, até 15% no longo prazo) e taxa de custódia da B3.</li>
+<li>Complementa o INSS e o FGTS, não substitui. Não é recomendação de investimento: veja as condições atuais no <a href="https://www.tesourodireto.com.br/produtos/tesouro-renda" rel="noopener">site oficial do Tesouro Direto</a>.</li></ul></div>
+<h3>Simulador</h3><p class="sub">Em reais de hoje (já descontada a inflação) e antes do imposto de renda.</p>
+<div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-guias" hidden><h2>CIPA e INSS</h2>
+<div class="cols">
+<div class="card guia"><h3>CIPA</h3>
+<p>A Comissão Interna de Prevenção de Acidentes e de Assédio é um grupo dentro da empresa, previsto na NR-5, que cuida da segurança e da saúde de quem trabalha ali.</p>
+<ul>
+<li><b>Quem tem:</b> depende do número de empregados e do grau de risco da atividade (quadros da NR-5). Empresas menores, que não precisam de CIPA, indicam um designado para cuidar da prevenção.</li>
+<li><b>Como é formada:</b> metade de representantes do empregador, indicados, e metade de representantes dos empregados, eleitos por voto secreto. O mandato dura 1 ano, com uma reeleição possível.</li>
+<li><b>Estabilidade:</b> o empregado eleito, titular ou suplente, não pode ser dispensado sem justa causa desde o registro da candidatura até 1 ano após o fim do mandato (art. 10, II, "a", do ADCT; Súmula 339 do TST). Os indicados pela empresa não têm essa garantia.</li>
+<li><b>O que faz:</b> identifica riscos, investiga acidentes, se reúne todo mês e organiza a SIPAT (Semana Interna de Prevenção de Acidentes do Trabalho). Desde a Lei 14.457/2022 também atua na prevenção do assédio e da violência no trabalho.</li>
+<li><b>Se quiser participar:</b> a empresa deve divulgar um edital da eleição com antecedência. Candidatar-se é um direito, e o sindicato pode orientar.</li></ul></div>
+<div class="card guia"><h3>INSS</h3>
+<p>O desconto do INSS é progressivo: cada alíquota só incide sobre a parte do salário que cai dentro da faixa. A tabela de 2026 (Portaria Interministerial MPS/MF nº 13/2026):</p>
+<table class="t" id="tbInss"></table>
+<p>O IRRF mensal em 2026 (tabela progressiva, com a redução da Lei 15.270/2025: renda tributável até R$ 5.000 não paga, e entre R$ 5.000,01 e R$ 7.350 o imposto é reduzido por uma fórmula):</p>
+<table class="t" id="tbIrrf"></table>
+<ul>
+<li><b>Aposentadoria por idade</b> (regra geral para quem entrou no sistema depois de 13/11/2019): 65 anos e 20 de contribuição para homens, 62 anos e 15 para mulheres. O benefício começa em 60% da média e sobe 2% por ano de contribuição acima desse mínimo. Quem já contribuía antes tem regras de transição.</li>
+<li><b>Auxílio por incapacidade temporária</b> (antigo auxílio-doença): exige 12 contribuições, dispensadas em caso de acidente.</li>
+<li><b>Salário-maternidade:</b> 120 dias, sem carência para a empregada CLT.</li>
+<li><b>Qualidade de segurado:</b> depois que você para de contribuir, a proteção continua por 12 meses (o chamado período de graça), com extensões em alguns casos.</li>
+<li><b>Dica:</b> confira seu CNIS no Meu INSS (gov.br) e corrija vínculos ou salários faltando.</li></ul></div></div></section>
+<section class="card guia seo" aria-labelledby="seo-h"><h2 id="seo-h">Sobre: CLT x PJ</h2>
+<p>Descubra quanto o PJ precisa faturar para valer o mesmo que o CLT, contando 13º, férias, FGTS e benefícios, em MEI e Simples Nacional.</p>
+<p>É uma comparação financeira: não valora estabilidade, seguro-desemprego, multa de 40% do FGTS, aviso prévio e plano de carreira, que só o CLT dá. O MEI só vale para atividades permitidas e faturamento até R$ 81 mil/ano.</p>
+
+<h3>Perguntas frequentes</h3>
+<p><b>O Simples Anexo III e V mudam a conta?</b><br>Sim. No Anexo III o pró-labore é fixado em 28% do faturamento (fator R); no Anexo V, em 1 salário mínimo. Lucro distribuído é isento de IR até R$ 50 mil/mês por sócio.</p>
+<p class="small">Mais: <a href="/salario-liquido/">Salário líquido</a> · <a href="/ferias/">Férias</a> · <a href="/regras-de-ferias/">Regras de férias</a> · <a href="/decimo-terceiro/">13º salário</a> · <a href="/rescisao/">Rescisão</a> · <a href="/seguro-desemprego/">Seguro-desemprego</a> · <a href="/escalas/">Gerador de escalas</a> · <a href="/horas-extras/">Horas extras e DSR</a> · <a href="/aposentadoria/">Aposentadoria</a> · <a href="/cipa-e-inss/">CIPA e INSS</a>. <a href="/">Central CLT</a> é um projeto de <a href="https://javaijafoi.dev">Peter (javaijafoi.dev)</a>.</p></section>
+</main>
+
+<nav class="legal small" aria-label="Todas as calculadoras"><p><b>Calculadoras:</b> <a href="/salario-liquido/">Salário líquido</a> · <a href="/ferias/">Férias</a> · <a href="/regras-de-ferias/">Regras de férias</a> · <a href="/decimo-terceiro/">13º salário</a> · <a href="/rescisao/">Rescisão</a> · <a href="/seguro-desemprego/">Seguro-desemprego</a> · <a href="/clt-x-pj/">CLT x PJ</a> · <a href="/escalas/">Gerador de escalas</a> · <a href="/horas-extras/">Horas extras e DSR</a> · <a href="/aposentadoria/">Aposentadoria</a> · <a href="/cipa-e-inss/">CIPA e INSS</a></p></nav>
+<div class="legal small">
+<p>Base: INSS (Portaria Interministerial MPS/MF nº 13/2026), IRRF mensal e redução da Lei 15.270/2025, desconto simplificado de R$ 607,20, dependente de R$ 189,59, Simples Nacional (LC 123/2006), CLT e súmulas do TST. Os resultados são <b>estimativas</b>: o holerite da sua empresa é o que vale, e acordos coletivos podem mudar regras.</p>
+</div>
+
+</div>
+</div>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+<script src="/feedback.js" data-app="clt" defer></script>
+</body>
+</html>

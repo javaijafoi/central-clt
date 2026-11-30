@@ -229,14 +229,15 @@
   $('#tbIrrf').innerHTML = '<tr><th>Base de cálculo mensal</th><th>Alíquota</th><th>Parcela a deduzir</th></tr>' + C.T.irrfFaixas.map(([lim, al, d], i, a) => `<tr><td>${i === 0 ? 'até' : i === a.length - 1 ? 'acima de ' + money(a[i - 1][0]) : 'de ' + money(a[i - 1][0] + 0.01) + ' até'} ${lim === Infinity ? '' : money(lim)}</td><td>${al ? pct(al) : 'isento'}</td><td>${d ? money(d) : '-'}</td></tr>`).join('');
 
   /* ---------- Abas ---------- */
+  const SLUG = { liquido: 'salario-liquido', ferias: 'ferias', regras: 'regras-de-ferias', decimo: 'decimo-terceiro', rescisao: 'rescisao', seguro: 'seguro-desemprego', cltpj: 'clt-x-pj', escalas: 'escalas', extras: 'horas-extras', aposentadoria: 'aposentadoria', guias: 'cipa-e-inss' };
   const abas = $$('.tab');
   function abre(id, push) {
     if (!$(`#t-${id}`)) id = 'liquido';
     abas.forEach((b) => { const on = b.dataset.t === id; b.setAttribute('aria-selected', on); });
     $$('.panel').forEach((p) => { p.hidden = p.id !== `t-${id}`; });
-    if (push) history.replaceState(null, '', '#' + id);
+    if (push) history.replaceState(null, '', SLUG[id] ? '/' + SLUG[id] + '/' : '#' + id);
   }
   abas.forEach((b) => b.addEventListener('click', () => abre(b.dataset.t, true)));
-  abre(location.hash.slice(1) || 'liquido');
+  abre(document.body.dataset.t || location.hash.slice(1) || 'liquido');
   window.addEventListener('hashchange', () => abre(location.hash.slice(1)));
 })();
