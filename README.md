@@ -1,6 +1,6 @@
 # Central CLT
 
-Calculadoras trabalhistas brasileiras no navegador, com tabelas de 2026 e o passo a passo de cada conta: salário líquido, férias (e regras), 13º, rescisão, horas extras, CLT x PJ e aposentadoria (Tesouro Renda+), mais guias de CIPA e INSS e um bloco "Você sabia?".
+Calculadoras trabalhistas brasileiras no navegador, com tabelas de 2026 e o passo a passo de cada conta: salário líquido, férias (e regras), 13º, rescisão, seguro-desemprego, horas extras, CLT x PJ e aposentadoria (Tesouro Renda+), mais guias de CIPA e INSS e um bloco "Você sabia?".
 
 **No ar:** https://clt.javaijafoi.dev
 

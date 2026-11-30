@@ -64,4 +64,15 @@ eq(h.passos[4].v, 30, 'DSR: 150/25×5');
 // aposentadoria
 const a = C.aposentadoria({ aporte: 500, anos: 30, taxaReal: 0 });
 eq(a.renda, 750, '0% real: 180000/240');
+// seguro-desemprego 2026
+eq(C.valorSeguro(2000), 1621, '80% de 2000 = 1600, sobe para o salário mínimo');
+eq(C.valorSeguro(2222.17), 1777.74, 'fim da faixa 1');
+eq(C.valorSeguro(3000), 2166.66, 'faixa 2: 1777,74 + 50% de 777,83');
+eq(C.valorSeguro(3703.99), 2518.65, 'início do teto');
+eq(C.valorSeguro(9000), 2518.65, 'teto');
+const sd = C.seguroDesemprego({ salario1: 3000, vez: 0, mesesCarencia: 18, meses36: 30 });
+t(sd.elegivel && sd.parcelas === 5, '1ª vez, 30 meses: 5 parcelas');
+t(C.seguroDesemprego({ salario1: 3000, vez: 0, mesesCarencia: 11, meses36: 11 }).elegivel === false, '1ª vez com 11 meses: sem direito');
+eq(C.seguroDesemprego({ salario1: 3000, vez: 2, mesesCarencia: 6, meses36: 8 }).parcelas, 3, '3ª vez, 6 a 11 meses: 3 parcelas');
+t(!C.seguroDesemprego({ salario1: 3000, motivo: 'pedido', mesesCarencia: 18, meses36: 30 }).elegivel, 'pedido de demissão não tem direito');
 console.log(`OK: ${ok} verificações passaram`);
