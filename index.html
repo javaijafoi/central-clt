@@ -182,6 +182,47 @@ details.c2>summary{margin-bottom:8px}
 #esc-out>.s1,#esc-out>.c2,#esc-out>.estim{grid-column:1!important;grid-row:auto!important}
 @media(min-width:1100px){#esc-out>.s1{grid-template-columns:minmax(0,1fr) minmax(260px,340px)}#esc-out>.s1>:nth-child(3){grid-column:1 / -1}}
 @media(min-width:1101px) and (max-height:900px){.side .sub,.side .foot{display:none}.tab.dest small{display:none}.tabs .gh{margin-top:0}}
+
+#esc-form,#esc-out{max-width:760px}
+#esc-form[hidden],#esc-out[hidden]{display:none}
+#esc-form[data-modo=basico] .adv,#esc-form[data-modo=avancado] .bas{display:none}
+#esc-form label{display:block;margin:12px 0 4px;color:var(--lavanda)}
+#esc-form .de{margin:0 0 8px}
+.destb{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.destb button{background:var(--branco);color:var(--noite);border-color:var(--indigo);box-shadow:none;text-align:left;font-size:19px;padding:8px 12px}
+.destb button small{color:var(--lavanda);font-weight:400}
+.destb button[aria-pressed=true]{background:var(--azul);color:var(--branco);border-color:var(--noite);box-shadow:4px 4px 0 var(--noite)}
+.destb button[aria-pressed=true] small{color:var(--branco)}
+.acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.acoes button{font-size:19px;padding:12px 20px}
+.dias{display:grid;gap:6px}
+.dia{display:grid;grid-template-columns:96px 1fr 24px 1fr;gap:8px;align-items:center}
+.dia input[type=time]{min-width:0}
+.dia .as{color:var(--lavanda);text-align:center}
+.dia label.chk{margin:0}
+.resumo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px}
+.resumo .acoes{margin:0}.resumo .acoes button{font-size:17px;padding:8px 16px}
+.grande{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:12px 0 0}
+.grande b{font:var(--p4,32px)/1.2 'Press Start 2P',monospace;color:var(--indigo)}
+.grande span{font-size:21px}
+.linha{margin:8px 0 0;font-size:21px}.mini{margin:4px 0 0;color:var(--lavanda)}
+.cams{display:grid;gap:12px}
+.cam{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;background:var(--branco);border:2px solid var(--areia);padding:8px 12px}
+.cam .num{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;background:var(--ouro);color:var(--noite);text-align:center;padding:4px 0}
+.cam b{display:block}.cam.parcial{border-style:dashed}
+.cam small{margin-top:2px}
+details.expl{padding:12px 16px}details.expl summary{font-size:16px}
+details.expl p{margin:8px 0 0}
+.grade{display:grid;grid-template-columns:84px repeat(14,minmax(0,1fr));gap:3px;align-items:center;margin-top:8px}
+.grade .gh{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--indigo);text-align:center;font-size:16px}
+.grade .gh.dom,.grade .gc.dom{box-shadow:inset 0 3px 0 var(--ouro)}
+.grade .gn{font-size:17px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grade .gc{height:24px;border:2px solid var(--noite)}
+.grade .gc.t{background:var(--azul)}.grade .gc.f{background:var(--areia)}
+.grade .gc.n{background:var(--branco);text-align:center;font-size:17px;line-height:20px}
+.grade .gc.n.ruim{background:var(--vinho);color:var(--branco)}
+@media(max-width:760px){.grade{grid-template-columns:56px repeat(14,minmax(0,1fr))}.grade .gn{font-size:14px}.dia{grid-template-columns:72px 1fr 16px 1fr}.destb{grid-template-columns:1fr}}
+@media(max-width:1100px){.tabs{flex-wrap:wrap!important;overflow:visible!important;gap:6px}.tab{width:auto;flex:none;padding:4px 10px;font-size:16px}.tab.dest{padding:4px 10px!important;font-size:16px}.tab.dest .bd{display:none}}
 </style>
 </head>
 <body>
@@ -190,7 +231,7 @@ details.c2>summary{margin-bottom:8px}
 <h1>CENTRAL CLT.P8</h1>
 <p class="sub">Tabelas de 2026, passo a passo e nada enviado a ninguém.</p>
 <nav class="tabs" aria-label="Calculadoras">
-  <button class="tab dest" data-t="escalas" type="button"><span class="bd">NOVA LEI 42h</span>Gerador de escalas<small>Saia da 6x1 para 5x2 ou 12x36 dentro da lei</small></button>
+  <button class="tab dest" data-t="escalas" type="button"><span class="bd">NOVA LEI 42h</span>Gerador de escalas<small>Saia da 6x1 para 5x2 ou 12x36</small></button>
   <div class="grp"><span class="gh">Meu salário</span>
   <button class="tab" data-t="liquido" type="button">Salário líquido</button>
   <button class="tab" data-t="decimo" type="button">13º salário</button>
@@ -250,28 +291,23 @@ details.c2>summary{margin-bottom:8px}
 
 <section class="panel" id="t-cltpj" hidden><h2>CLT x PJ</h2><p class="sub">Quanto o PJ precisa faturar para valer o mesmo que o CLT, contando 13º, férias, FGTS e benefícios.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
 
-<section class="panel" id="t-escalas" hidden><h2>Gerador de escalas</h2><p class="sub">Saindo da 6x1 para a 5x2 ou a 12x36? Veja quantas pessoas você vai precisar, como fica a escala e o passo a passo para fazer a mudança dentro da lei.</p>
-<div class="card lei" id="esc-lei">
-  <h3>Nova lei: jornada de 42 horas</h3>
+<section class="panel" id="t-escalas" hidden><h2>Gerador de escalas</h2><p class="sub">Saindo da 6x1? Diga o que você tem e o que quer, e a escala sai pronta.</p>
+<details class="card lei" id="esc-lei"><summary>Nova lei: 42 horas a partir de 16/12/2026</summary>
   <div class="tl">
-    <div><span>até 15/12/2026</span><b>44 h</b><small>regra de hoje</small></div>
-    <div class="now"><span>16/12/2026</span><b>42 h</b><small>2 dias de descanso por semana</small></div>
-    <div><span>16/12/2027</span><b>40 h</b><small>segunda etapa</small></div>
+    <div><span>até 15/12/2026</span><b>44 h</b></div>
+    <div class="now"><span>16/12/2026</span><b>42 h</b><small>2 folgas por semana</small></div>
+    <div><span>16/12/2027</span><b>40 h</b></div>
   </div>
-  <p class="reg"><span>Conferir pela regra de:</span>
-    <button type="button" data-reg="44" aria-pressed="false">44 h (hoje)</button><button type="button" data-reg="42" aria-pressed="true">42 h (16/12/2026)</button><button type="button" data-reg="40" aria-pressed="false">40 h (16/12/2027)</button></p>
-  <details><summary>O que já está decidido</summary>
   <ul>
-  <li><b>Emenda Constitucional nº 141/2026</b> (PEC 221/2019), aprovada no Senado em 14/10/2026 (75 votos a 1) e promulgada. A jornada máxima cai de 44 para 42 horas semanais em <b>16/12/2026</b> e para 40 horas em <b>16/12/2027</b>, sem reduzir o salário, nem o dos pisos.</li>
-  <li><b>Dois dias de descanso por semana</b>, remunerados, um deles preferencialmente no domingo. Cada folga deve ter pelo menos 24 horas seguidas (Portaria MTE 2.041/2026). A 6x1, com uma folga por semana, deixa de cumprir a regra.</li>
-  <li><b>Decreto 13.173/2026:</b> o divisor da hora passa de 220 para 210 (42 h) e depois 200 (40 h). Na 12x36, se a média do mês passar do limite, a diferença é compensada ou paga como hora extra.</li>
-  <li><b>STF (liminar do ministro Flávio Dino, 12/11/2026):</b> quem trabalha 5 dias pode cumprir as 42 horas em até 8h24 por dia, sem hora extra sobre os 24 minutos, até 15/12/2027. A decisão ainda deve ser analisada pelo plenário.</li>
-  <li><b>Fora ou diferente:</b> quem já trabalha 40 horas ou menos não tem redução. Há exceção para empregados com diploma superior e salário a partir de cerca de R$ 21,2 mil, e regras para micro e pequenas empresas e acordos coletivos: confira com seu contador ou sindicato.</li>
+  <li><b>Emenda Constitucional 141/2026</b>, promulgada em outubro. O salário não cai.</li>
+  <li><b>Dois dias de descanso por semana</b>, um deles preferencialmente no domingo. A 6x1 deixa de cumprir a regra.</li>
+  <li><b>5x2 em 42 h</b> dá 8h24 por dia. Uma liminar do STF (12/11/2026) permite isso até 15/12/2027, e o plenário ainda vai analisar.</li>
+  <li><b>Divisor da hora</b>: 220, depois 210 (42 h) e 200 (40 h). Na 12x36, se a média do mês passar do limite, compensa ou paga extra.</li>
+  <li>Exceções e regras para micro e pequenas empresas: confira com contador ou sindicato.</li>
   </ul>
-  <p class="small">Resumo feito a partir de notícias da Agência Senado e da imprensa, sem conferência no texto do Diário Oficial. Confirme as datas antes de decidir.</p></details>
-</div>
-<div class="modo" role="group" aria-label="Modo"><button type="button" data-modo="basico" aria-pressed="true">Básico: sair da 6x1</button><button type="button" data-modo="avancado" aria-pressed="false">Avançado: montar ou conferir qualquer escala</button></div>
-<div class="layout"><div class="card form" id="esc-form"></div><div class="out" id="esc-out"></div></div></section>
+  <p class="small">Fontes: Agência Senado e imprensa. Não conferi o texto do Diário Oficial: confirme as datas.</p></details>
+<div class="modo" role="group" aria-label="Modo"><button type="button" data-modo="basico" aria-pressed="true">Básico</button><button type="button" data-modo="avancado" aria-pressed="false">Avançado: horário de cada dia</button></div>
+<div class="card form" id="esc-form"></div><div id="esc-out" hidden></div></section>
 
 <section class="panel" id="t-extras" hidden><h2>Horas extras e DSR</h2><p class="sub">Extras a 50% e 100%, adicional noturno e o DSR sobre elas.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
 

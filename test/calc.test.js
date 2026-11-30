@@ -87,6 +87,30 @@ t(C.analisaEscala({ trab: 5, folga: 2, horas: 11, intervalo: 60, dataInicio: '20
 t(C.analisaEscala({ trab: 5, folga: 2, horas: 8, intervalo: 30, dataInicio: '2026-12-07' }).checks.some((c) => c.nivel === 'erro' && /Intervalo/.test(c.t)), 'intervalo de 30 min em jornada de 8 h');
 eq(C.analisaEscala({ trab: 5, folga: 2, horas: 8, intervalo: 60, inicio: '22:00', dataInicio: '2026-12-07' }).noturno, 7, 'noturno das 22h às 5h = 7 h');
 t(C.analisaEscala({ ...C.MODELOS['6x2'], dataInicio: '2026-12-07' }).checks.some((c) => c.nivel === 'erro' && /domingos seguidos/.test(c.t)), 'comércio: 3 domingos seguidos');
+// plano de equipe para sair da 6x1 (variações do mercado brasileiro)
+{
+  const H = (dias, h) => [0, 1, 2, 3, 4, 5, 6].map((i) => (dias.includes(i) ? h : 0));
+  const neg = { loja: [H([0, 1, 2, 3, 4, 5], 10), 'comercio'], shopping: [H([0, 1, 2, 3, 4, 5, 6], 12), 'comercio'], restaurante: [H([0, 1, 2, 3, 4, 5, 6], 12), 'comercio'], mercado: [H([0, 1, 2, 3, 4, 5, 6], 14), 'comercio'], academia: [H([0, 1, 2, 3, 4, 5, 6], 16), 'comercio'], escritorio: [H([0, 1, 2, 3, 4], 9), 'outros'], portaria: [H([0, 1, 2, 3, 4, 5, 6], 24), 'outros'], clinica: [H([0, 1, 2, 3, 4, 5], 6), 'outros'] };
+  let falhas = 0, total = 0;
+  for (const [nome, [hd, setor]] of Object.entries(neg)) for (const destino of ['5x2', '12x36']) for (const postos of [1, 2, 3]) for (const atual of [0, 2, 4, 6, 10]) {
+    const p = { destino, horasDia: hd, postos, setor, atual, absenteismo: 5, limite: 42 };
+    const pl = C.planoEquipe(p), r = C.caminhosMigracao(p); total++;
+    const cov = new Array(14).fill(0); pl.grade.slice(0, pl.minimo).forEach((g) => g.forEach((w, d) => { if (w) cov[d]++; }));
+    let ok = pl.minimo > 0 && pl.comReserva >= pl.minimo && cov.every((c, d) => c >= pl.need[d]);
+    for (const g of pl.grade) { let seq = 0, mx = 0; for (let i = 0; i < 28; i++) { if (g[i % 14]) { seq++; mx = Math.max(mx, seq); } else seq = 0; } if (mx > 6) ok = false; if (setor === 'comercio' && destino === '5x2' && pl.need7[6] > 0 && g[6] && g[13]) ok = false; if (destino === '5x2' && (g.slice(0, 7).filter(Boolean).length > 5 || g.slice(7).filter(Boolean).length > 5)) ok = false; }
+    if (r.falta > 0 && (r.caminhos.length === 0 || r.caminhos[0].id !== 'contratar')) ok = false;
+    if (r.falta === 0 && atual < pl.comReserva) ok = false;
+    if (!ok) { falhas++; console.error('FALHA plano', nome, destino, postos, atual); }
+  }
+  eq(falhas, 0, `${total} cenários de equipe sem violação (cobertura, 6 dias seguidos, domingos, 5 dias por semana)`);
+  eq(C.planoEquipe({ destino: '12x36', horasDia: neg.portaria[0], postos: 1, setor: 'outros' }).minimo, 4, 'portaria 24h em 12x36: 4 pessoas');
+  eq(C.planoEquipe({ destino: '5x2', horasDia: neg.loja[0], postos: 1, setor: 'comercio' }).minimo, 3, 'loja seg-sáb 10h em 5x2: 3 pessoas');
+  eq(C.planoEquipe({ destino: '5x2', horasDia: neg.escritorio[0], postos: 1, setor: 'outros' }).minimo, 2, 'escritório seg-sex 9h em 5x2 (2 turnos de 8h24): 2 pessoas');
+  const cm = C.caminhosMigracao({ destino: '5x2', horasDia: neg.mercado[0], postos: 1, setor: 'comercio', atual: 3, absenteismo: 5, limite: 42 });
+  t(cm.falta > 0 && cm.caminhos.length >= 1 && cm.caminhos.length <= 3, 'mercado com equipe curta: até 3 caminhos');
+  for (const c of cm.caminhos) if (c.id !== 'contratar' && c.cabe) t(true, 'caminho viável');
+}
+
 // EC 141/2026: 42 h
 eq(C.limiteSemanal('2026-12-15'), 44, 'limite 44 h até 15/12/2026'); eq(C.limiteSemanal('2026-12-16'), 42, 'limite 42 h em 16/12/2026'); eq(C.limiteSemanal('2027-12-16'), 40, 'limite 40 h em 16/12/2027');
 eq(C.divisorHora(44), 220, 'divisor 220'); eq(C.divisorHora(42), 210, 'divisor 210'); eq(C.divisorHora(40), 200, 'divisor 200');

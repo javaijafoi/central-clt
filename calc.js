@@ -627,6 +627,80 @@
     const horasCobertas = n(horasFuncDia) * dias;
     return { turnos, porDia: need, minimo, reservaPct: r2(reserva * 100), comReserva, contratar: Math.max(0, comReserva - n(atual)), sobram: Math.max(0, n(atual) - comReserva), offsets: pessoas, horasCobertas };
   }
+
+  /* ---------- Plano de equipe para sair da 6x1 (5x2 ou 12x36) ---------- */
+  const DIAS_LONGO = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+  /* Padrões de 14 dias (Seg a Dom, duas vezes). true = trabalha. */
+  function padroes(destino, setor, need7) {
+    const out = [];
+    if (destino === '12x36') { for (let o = 0; o < 2; o++) out.push(Array.from({ length: 14 }, (_, d) => (d + o) % 2 === 0)); return out; }
+    const fechados = need7.map((x, d) => (x === 0 ? d : -1)).filter((d) => d >= 0);
+    const forca = fechados.length > 0 && fechados.length <= 2;   // quem trabalha 5x2 folga nos dias em que o negócio fecha
+    const pares = [];
+    for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) if (!forca || fechados.every((d) => d === i || d === j)) pares.push([i, j]);
+    const dom = need7[6] > 0;
+    for (const a of pares) for (const b of pares) {
+      const p = Array.from({ length: 14 }, (_, d) => { const w = d % 7, par = d < 7 ? a : b; return w !== par[0] && w !== par[1]; });
+      let seq = 0, maxs = 0;
+      for (let i = 0; i < 28; i++) { if (p[i % 14]) { seq++; maxs = Math.max(maxs, seq); } else seq = 0; }
+      if (maxs > 6) continue;                                           // nunca mais de 6 dias seguidos
+      if (setor === 'comercio' && dom && p[6] && p[13]) continue;       // comércio: 1 domingo de folga a cada 2 semanas (a lei pede 1 a cada 3)
+      out.push(p);
+    }
+    return out;
+  }
+  function planoEquipe({ destino = '5x2', horasDia, postos = 1, absenteismo = 5, setor = 'comercio', limite = 42 }) {
+    postos = Math.max(1, Math.round(n(postos)));
+    const horas = horasPara(destino, limite);
+    const need7 = (horasDia || []).map((h) => (n(h) > 0 ? postos * Math.ceil(n(h) / horas - 1e-9) : 0));
+    while (need7.length < 7) need7.push(0);
+    const need = Array.from({ length: 14 }, (_, d) => need7[d % 7]);
+    const pats = padroes(destino, setor, need7), cov = new Array(14).fill(0), grade = [];
+    const falta = () => need.reduce((a, x, d) => a + Math.max(0, x - cov[d]), 0);
+    const escolhe = (soBalancear) => {
+      let best = null, bd = Infinity, bs = Infinity;
+      for (const p of pats) {
+        let def = 0, sq = 0;
+        for (let d = 0; d < 14; d++) { const c = cov[d] + (p[d] ? 1 : 0); def += Math.max(0, need[d] - c); sq += c * c; }
+        if (soBalancear) def = 0;
+        if (def < bd || (def === bd && sq < bs)) { bd = def; bs = sq; best = p; }
+      }
+      grade.push(best); best.forEach((w, d) => { if (w) cov[d]++; });
+    };
+    let minimo = 0;
+    if (need.some((x) => x > 0)) for (let N = 1; N <= 80; N++) { escolhe(false); if (falta() === 0) { minimo = N; break; } }
+    const reserva = 30 / 365 + n(absenteismo) / 100;
+    const comReserva = minimo ? Math.ceil(minimo * (1 + reserva) - 1e-9) : 0;
+    while (grade.length < comReserva) escolhe(true);
+    return { destino, horas, need7, need, minimo, comReserva, reservaPct: r2(reserva * 100), grade, cov: cov.slice() };
+  }
+  /* Até 3 caminhos quando a equipe não basta */
+  function caminhosMigracao(p) {
+    const atual = Math.max(0, Math.round(n(p.atual)));
+    const base = planoEquipe(p), falta = Math.max(0, base.comReserva - atual);
+    if (!falta) return { base, falta: 0, sobra: atual - base.comReserva, caminhos: [] };
+    const caminhos = [{ id: 'contratar', titulo: `Contratar ${falta} ${falta > 1 ? 'pessoas' : 'pessoa'}`, nota: `A equipe passa a ter ${base.comReserva}.`, cabe: true }];
+    const hd = p.horasDia.map(n), abertos = hd.map((h, d) => (h > 0 ? d : -1)).filter((d) => d >= 0);
+    const cabe = (q) => planoEquipe({ ...p, ...q }).comReserva <= atual;
+    const corta = (arr, c) => arr.map((h) => (h > 0 ? h - c : 0));
+    const cand = [];
+    // 1) fechar mais cedo todos os dias
+    for (let c = 0.5; c <= 6 && Math.min(...abertos.map((d) => hd[d])) - c >= 4; c += 0.5) if (cabe({ horasDia: corta(hd, c) })) { cand.push({ id: 'horario', titulo: `Fechar ${hm(c)} mais cedo todos os dias`, nota: `Abrir ${hm(Math.max(...hd) - c)} por dia em vez de ${hm(Math.max(...hd))}.`, cabe: true }); break; }
+    // 2) não abrir um dia
+    if (abertos.length > 1) for (const d of [6, 0, 1, 2, 3, 4, 5]) if (hd[d] > 0) { const q = hd.slice(); q[d] = 0; if (cabe({ horasDia: q })) { cand.push({ id: 'dia', titulo: `Não abrir ${d === 6 || d === 5 ? 'no' : 'na'} ${DIAS_LONGO[d]}`, nota: 'O resto da semana fica como está.', cabe: true }); break; } }
+    // 3) menos gente por vez
+    if (n(p.postos) > 1 && cabe({ postos: Math.round(n(p.postos)) - 1 })) cand.push({ id: 'postos', titulo: `Trabalhar com ${Math.round(n(p.postos)) - 1} por vez, não ${Math.round(n(p.postos))}`, nota: 'Por exemplo, nos horários de menos movimento.', cabe: true });
+    // 4) outra escala
+    const outro = p.destino === '5x2' ? '12x36' : '5x2', po = planoEquipe({ ...p, destino: outro });
+    if (po.comReserva > 0 && po.comReserva < base.comReserva) cand.push({ id: 'escala', titulo: `Usar ${outro} em vez de ${p.destino}`, nota: po.comReserva <= atual ? `Pede ${po.comReserva} pessoas, e você tem ${atual}.` : `Pede ${po.comReserva} pessoas (${base.comReserva} na ${p.destino}).`, cabe: po.comReserva <= atual });
+    // 5) fechar domingo e cortar horas
+    if (abertos.length > 1 && hd[6] > 0 && cand.filter((x) => x.cabe).length < 2) {
+      const q = hd.slice(); q[6] = 0;
+      for (let c = 0.5; c <= 4 && Math.min(...q.filter((h) => h > 0)) - c >= 4; c += 0.5) if (cabe({ horasDia: corta(q, c) })) { cand.push({ id: 'combo', titulo: `Não abrir no domingo e fechar ${hm(c)} mais cedo`, nota: 'Combina as duas coisas.', cabe: true }); break; }
+    }
+    const ok = cand.filter((x) => x.cabe), parcial = cand.filter((x) => !x.cabe);
+    return { base, falta, sobra: 0, caminhos: caminhos.concat(ok, parcial).slice(0, 3) };
+  }
   function comparaEscalas(a, b, func) {
     const A = analisaEscala(a), B = analisaEscala(b);
     const dA = dimensionaEquipe({ ...a, ...func }), dB = dimensionaEquipe({ ...b, ...func });
@@ -641,5 +715,5 @@
     return { A, B, dA, dB, notas };
   }
 
-  return { MODELOS, JORNADA, limiteSemanal, divisorHora, horasPara, analisaEscala, dimensionaEquipe, comparaEscalas, diasEscala, hm, hhmm, T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, seguroDesemprego, valorSeguro, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
+  return { planoEquipe, caminhosMigracao, MODELOS, JORNADA, limiteSemanal, divisorHora, horasPara, analisaEscala, dimensionaEquipe, comparaEscalas, diasEscala, hm, hhmm, T, inss, inssDetalhe, irrf, impostoTabela, salarioLiquido, decimoTerceiro, ferias, diasDeFerias, periodosFerias, validaInicioFerias, validaFracionamento, feriadosNacionais, pascoa, rescisao, horasExtras, cltXpj, seguroDesemprego, valorSeguro, aposentadoria, pjMEI, pjSimples, avos13, mesesComFracao, anosCompletos, money, r2, D, iso };
 });
