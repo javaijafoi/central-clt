@@ -21,22 +21,28 @@
 <meta name="twitter:image" content="https://clt.javaijafoi.dev/og.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "@id": "https://clt.javaijafoi.dev/#app", "name": "Central CLT", "url": "https://clt.javaijafoi.dev/", "description": "Calculadoras CLT grátis e no navegador: salário líquido 2026 (INSS e IRRF), férias, 13º, rescisão, horas extras, CLT x PJ e regras de férias, com o passo a passo da conta.", "applicationCategory": "FinanceApplication", "operatingSystem": "Qualquer navegador moderno", "inLanguage": "pt-BR", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}, "author": {"@type": "Person", "name": "Peter", "url": "https://javaijafoi.dev", "sameAs": ["https://github.com/javaijafoi"]}, "codeRepository": "https://github.com/javaijafoi/central-clt", "image": "https://clt.javaijafoi.dev/og.png", "featureList": ["Salário líquido com INSS e IRRF 2026", "Férias, abono e regras de férias", "13º salário em duas parcelas", "Rescisão por tipo de desligamento", "Seguro-desemprego 2026 com valor e parcelas", "Comparador CLT x PJ (MEI e Simples)", "Horas extras e DSR", "Guias sobre CIPA, INSS e aposentadoria", "Simulador de aposentadoria com Tesouro Renda+"]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "As tabelas são de qual ano?", "acceptedAnswer": {"@type": "Answer", "text": "INSS (Portaria Interministerial MPS/MF nº 13/2026, teto de R$ 8.475,55), IRRF mensal e a redução da Lei 15.270/2025, que zera o imposto até R$ 5.000 de renda mensal. Todos de 2026."}}, {"@type": "Question", "name": "Quando posso tirar férias?", "acceptedAnswer": {"@type": "Answer", "text": "Depois de 12 meses de trabalho (período aquisitivo), a empresa tem os 12 meses seguintes (período concessivo) para conceder. Passou desse prazo, as férias devem ser pagas em dobro."}}, {"@type": "Question", "name": "Posso dividir as férias?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, em até 3 períodos, desde que um tenha pelo menos 14 dias corridos e os outros pelo menos 5 dias cada."}}, {"@type": "Question", "name": "Quando o 13º é pago?", "acceptedAnswer": {"@type": "Answer", "text": "A primeira parcela, sem descontos, até 30 de novembro. A segunda, com INSS e IRRF, até 20 de dezembro."}}, {"@type": "Question", "name": "As contas são exatas?", "acceptedAnswer": {"@type": "Answer", "text": "São estimativas feitas com as regras e tabelas vigentes, e mostram o passo a passo. O cálculo oficial é o da folha de pagamento da sua empresa."}}, {"@type": "Question", "name": "Meus dados são enviados para algum servidor?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Tudo é calculado no seu navegador e nada é gravado."}}]}]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e1230'/%3E%3Cpath d='M6 24V8h20v16z' fill='none' stroke='%23ffc233' stroke-width='3'/%3E%3Cpath d='M10 16h12M16 12v8' stroke='%234f6bed' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/ps2p.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(){var r=document.documentElement;function s(){var d=devicePixelRatio||1;for(var n=1;n<=4;n++)r.style.setProperty("--p"+n,Math.max(1,Math.round(n*d))*8/d+"px")}s();addEventListener("resize",s)})()</script>
 <style>
+@font-face{font-family:'Press Start 2P';src:url(fonts/ps2p.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-weight:400;src:url(fonts/atkinson-400.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Atkinson Hyperlegible Next';font-weight:700;src:url(fonts/atkinson-700.woff2) format('woff2');font-display:swap}
+:root{--txt:'Atkinson Hyperlegible Next','Segoe UI',system-ui,-apple-system,sans-serif}
+
 :root{--noite:#0e1230;--anil:#1b2152;--indigo:#2d3a8c;--azul:#4f6bed;--ceu:#8ea2ff;--papel:#f4ecd8;--branco:#fffaf0;--areia:#c9bfa5;--lavanda:#6b6283;--uva:#3a2f5b;--certo:#2fbf71;--certo-esc:#145c3a;--erro:#e5484d;--vinho:#7a1f2e;--ouro:#ffc233;--laranja:#ff8a3d}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--noite);color:var(--papel);font:24px/24px 'VT323',monospace;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));background-image:radial-gradient(var(--anil) 2px,transparent 2px);background-size:32px 32px}
+body{margin:0;background:var(--noite);color:var(--papel);font:19px/1.4 var(--txt);padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));background-image:radial-gradient(var(--anil) 2px,transparent 2px);background-size:32px 32px}
 .shell{max-width:1560px;margin-inline:auto;display:grid;grid-template-columns:304px minmax(0,1fr);gap:32px;align-items:start}
 .side{position:sticky;top:16px}
 .content{min-width:0}
 .foot{margin-top:24px;border-top:4px solid var(--indigo);padding-top:16px;color:var(--areia)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px;align-items:start}
 .cols>.card{margin-bottom:0}
-h1{font:16px/24px 'Press Start 2P',monospace;color:var(--ouro);margin:8px 0 8px;text-shadow:3px 3px 0 var(--indigo)}
-h2{font:16px/24px 'Press Start 2P',monospace;color:var(--ouro);margin:0 0 16px}
-h3{font:16px/24px 'Press Start 2P',monospace;color:var(--anil);margin:24px 0 8px;font-weight:400}
+h1{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--ouro);margin:8px 0 8px;text-shadow:3px 3px 0 var(--indigo)}
+h2{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--ouro);margin:0 0 16px}
+h3{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--anil);margin:24px 0 8px;font-weight:400}
 a{color:var(--ceu)}
 .card a{color:var(--indigo)}
 p{margin:8px 0}
@@ -44,9 +50,9 @@ p{margin:8px 0}
 .card,details.card{background:var(--papel);color:var(--noite);border:4px solid var(--noite);box-shadow:0 4px 0 var(--noite),0 0 0 4px var(--indigo);padding:16px;margin-bottom:20px}
 .fato{background:var(--anil);color:var(--papel);display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 16px}
 .card>h3:first-child{margin-top:0}
-.fato .tag{font:16px/24px 'Press Start 2P',monospace;color:var(--noite);background:var(--ouro);padding:4px 8px}
+.fato .tag{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--noite);background:var(--ouro);padding:4px 8px}
 .fato p{flex:1 1 280px;margin:0}
-button{font:16px/24px 'Press Start 2P',monospace;border:4px solid var(--noite);box-shadow:0 4px 0 var(--noite);padding:8px 16px;background:var(--azul);color:var(--branco);cursor:pointer;border-radius:0}
+button{font:700 17px/1.3 var(--txt);border:4px solid var(--noite);box-shadow:0 4px 0 var(--noite);padding:8px 16px;background:var(--azul);color:var(--branco);cursor:pointer;border-radius:0}
 button:active{transform:translateY(4px);box-shadow:none}
 button.sec{background:var(--laranja);color:var(--noite)}
 .tabs{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
@@ -77,7 +83,7 @@ button.sec{background:var(--laranja);color:var(--noite)}
 .form label{display:block;margin:12px 0 4px;color:var(--lavanda)}
 .form label.chk{display:flex;gap:8px;align-items:flex-start;color:var(--noite)}
 .form label:first-child{margin-top:0}
-input,select{font:24px/24px 'VT323',monospace;background:var(--branco);color:var(--noite);border:4px solid var(--indigo);padding:4px 8px;width:100%;border-radius:0;min-height:40px}
+input,select{font:19px/1.4 var(--txt);background:var(--branco);color:var(--noite);border:4px solid var(--indigo);padding:4px 8px;width:100%;border-radius:0;min-height:40px}
 input[type=checkbox]{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--azul)}
 input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:4px solid var(--azul);outline-offset:0}
 .tab:focus-visible,.fato button:focus-visible{outline-color:var(--ouro)}
@@ -85,9 +91,9 @@ small{display:block;color:var(--lavanda);font-size:20px;line-height:20px;margin-
 .res{display:grid;gap:12px}
 .hl{display:flex;flex-direction:column}
 .hl span{color:var(--lavanda)}
-.hl b{font:16px/24px 'Press Start 2P',monospace;color:var(--noite)}
+.hl b{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--noite)}
 .hl.big b{color:var(--certo-esc);font-size:24px;line-height:32px}
-summary{font:16px/24px 'Press Start 2P',monospace;cursor:pointer;color:var(--indigo)}
+summary{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;cursor:pointer;color:var(--indigo)}
 .steps{width:100%;border-collapse:collapse;margin-top:12px}
 .steps td{padding:6px 4px;border-bottom:2px solid var(--areia);vertical-align:top}
 .steps td.n{text-align:right;white-space:nowrap}
