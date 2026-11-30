@@ -163,6 +163,7 @@ table.t th{color:var(--indigo)}
 .lei summary{font-size:16px}
 #esc-form[data-modo=basico] .adv,#esc-form[data-modo=avancado] .bas{display:none}
 .verdict{border-width:8px}
+.passos{margin:8px 0 0;padding-left:28px}.passos li{margin:12px 0}
 .verdict.ok{border-color:var(--certo-esc)}.verdict.atencao{border-color:var(--laranja)}.verdict.erro{border-color:var(--vinho)}
 .verdict .vt{display:inline-block;font:var(--p2,16px)/1.5 'Press Start 2P',monospace;padding:4px 8px;color:var(--branco)}
 .verdict.ok .vt{background:var(--certo-esc)}.verdict.atencao .vt{background:var(--laranja);color:var(--noite)}.verdict.erro .vt{background:var(--vinho)}
@@ -189,7 +190,7 @@ details.c2>summary{margin-bottom:8px}
 <h1>CENTRAL CLT.P8</h1>
 <p class="sub">Tabelas de 2026, passo a passo e nada enviado a ninguém.</p>
 <nav class="tabs" aria-label="Calculadoras">
-  <button class="tab dest" data-t="escalas" type="button"><span class="bd">NOVA LEI 42h</span>Gerador de escalas<small>5x2, 6x1, 12x36: está dentro da lei?</small></button>
+  <button class="tab dest" data-t="escalas" type="button"><span class="bd">NOVA LEI 42h</span>Gerador de escalas<small>Saia da 6x1 para 5x2 ou 12x36 dentro da lei</small></button>
   <div class="grp"><span class="gh">Meu salário</span>
   <button class="tab" data-t="liquido" type="button">Salário líquido</button>
   <button class="tab" data-t="decimo" type="button">13º salário</button>
@@ -249,7 +250,7 @@ details.c2>summary{margin-bottom:8px}
 
 <section class="panel" id="t-cltpj" hidden><h2>CLT x PJ</h2><p class="sub">Quanto o PJ precisa faturar para valer o mesmo que o CLT, contando 13º, férias, FGTS e benefícios.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
 
-<section class="panel" id="t-escalas" hidden><h2>Gerador de escalas</h2><p class="sub">Escolha a escala e veja na hora se ela cumpre a lei, quantas pessoas você precisa e como fica o calendário.</p>
+<section class="panel" id="t-escalas" hidden><h2>Gerador de escalas</h2><p class="sub">Saindo da 6x1 para a 5x2 ou a 12x36? Veja quantas pessoas você vai precisar, como fica a escala e o passo a passo para fazer a mudança dentro da lei.</p>
 <div class="card lei" id="esc-lei">
   <h3>Nova lei: jornada de 42 horas</h3>
   <div class="tl">
@@ -269,7 +270,7 @@ details.c2>summary{margin-bottom:8px}
   </ul>
   <p class="small">Resumo feito a partir de notícias da Agência Senado e da imprensa, sem conferência no texto do Diário Oficial. Confirme as datas antes de decidir.</p></details>
 </div>
-<div class="modo" role="group" aria-label="Modo"><button type="button" data-modo="basico" aria-pressed="true">Básico: poucas perguntas</button><button type="button" data-modo="avancado" aria-pressed="false">Avançado: tudo configurável</button></div>
+<div class="modo" role="group" aria-label="Modo"><button type="button" data-modo="basico" aria-pressed="true">Básico: sair da 6x1</button><button type="button" data-modo="avancado" aria-pressed="false">Avançado: montar ou conferir qualquer escala</button></div>
 <div class="layout"><div class="card form" id="esc-form"></div><div class="out" id="esc-out"></div></div></section>
 
 <section class="panel" id="t-extras" hidden><h2>Horas extras e DSR</h2><p class="sub">Extras a 50% e 100%, adicional noturno e o DSR sobre elas.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
