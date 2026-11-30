@@ -110,6 +110,29 @@ table.t td,table.t th{border:2px solid var(--areia);padding:4px 8px;text-align:l
 table.t th{color:var(--indigo)}
 .tbtn{display:inline-block}
 .legal{margin:32px 0 8px;border-top:4px solid var(--indigo);padding-top:16px}
+
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.cal .dw{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;color:var(--indigo);text-align:center;font-size:16px}
+.cal .c{border:2px solid var(--noite);padding:4px;min-height:64px;font-size:20px;line-height:20px;overflow:hidden;white-space:nowrap}
+@media(min-width:1500px){#esc-out>.s1{grid-row:1 / span 3}#esc-out>.c2{grid-column:2}}
+.cal .c small{margin:0;color:inherit;opacity:.85;font-size:16px;line-height:16px}
+.cal .t{background:var(--azul);color:var(--branco)}
+.cal .f{background:var(--areia);color:var(--lavanda)}
+.cal .dom{box-shadow:inset 0 4px 0 var(--ouro)}
+.leg{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.leg i{display:inline-block;width:16px;height:16px;border:2px solid var(--noite);vertical-align:-2px;margin-right:6px}
+.chk-i{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:8px 0;border-bottom:2px solid var(--areia)}
+.chk-i .b{font:var(--p2,16px)/1.5 'Press Start 2P',monospace;font-size:16px;padding:0 8px;height:fit-content;color:var(--branco)}
+.chk-i .ok{background:var(--certo-esc)}.chk-i .atencao{background:var(--laranja);color:var(--noite)}.chk-i .erro{background:var(--vinho)}
+.chk-i p{margin:0}
+.cmp{width:100%;border-collapse:collapse;margin-top:12px}
+.cmp th,.cmp td{border-bottom:2px solid var(--areia);padding:6px 8px;text-align:left;vertical-align:top}
+.cmp th{color:var(--indigo)}
+.cmp .up{color:var(--vinho)}.cmp .down{color:var(--certo-esc)}
+.form h3{margin-top:24px}
+@media(max-width:760px){.cal .c{min-height:40px;font-size:16px;line-height:16px}.cal .c small{display:none}}
+.cal .dw .s{display:none}
+@media(max-width:760px){.cal .dw .l{display:none}.cal .dw .s{display:inline}}
 </style>
 </head>
 <body>
@@ -125,6 +148,7 @@ table.t th{color:var(--indigo)}
   <button class="tab" data-t="rescisao" type="button">Rescisão</button>
   <button class="tab" data-t="seguro" type="button">Seguro-desemprego</button>
   <button class="tab" data-t="cltpj" type="button">CLT x PJ</button>
+  <button class="tab" data-t="escalas" type="button">Gerador de escalas</button>
   <button class="tab" data-t="extras" type="button">Horas extras</button>
   <button class="tab" data-t="aposentadoria" type="button">Aposentadoria</button>
   <button class="tab" data-t="guias" type="button">CIPA e INSS</button>
@@ -171,6 +195,9 @@ table.t th{color:var(--indigo)}
 <section class="panel" id="t-seguro" hidden><h2>Seguro-desemprego</h2><p class="sub">Valor e número de parcelas com a tabela de 2026 (teto de R$ 2.518,65).</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
 
 <section class="panel" id="t-cltpj" hidden><h2>CLT x PJ</h2><p class="sub">Quanto o PJ precisa faturar para valer o mesmo que o CLT, contando 13º, férias, FGTS e benefícios.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
+
+<section class="panel" id="t-escalas" hidden><h2>Gerador de escalas</h2><p class="sub">Monte uma escala (5x2, 6x1, 12x36 e outras), veja no calendário se ela respeita a lei, descubra quantas pessoas você precisa e simule a mudança para outra escala.</p>
+<div class="layout"><div class="card form" id="esc-form"></div><div class="out" id="esc-out"></div></div></section>
 
 <section class="panel" id="t-extras" hidden><h2>Horas extras e DSR</h2><p class="sub">Extras a 50% e 100%, adicional noturno e o DSR sobre elas.</p><div class="layout"><div class="card form"></div><div class="out"></div></div></section>
 
